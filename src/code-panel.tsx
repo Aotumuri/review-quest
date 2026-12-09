@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import type { CodeTheme } from './code-theme.ts';
+import { useCodeTokens } from './use-code-tokens.ts';
 import { diffRows, fullRows } from './code-lines.ts';
 import { commentKey, matchesComment, type LineComment } from './draft.ts';
 import type { SourceFiles } from './exercises.ts';
@@ -9,9 +11,10 @@ interface Props {
   comments?: LineComment[];
   onEdit?: (target: Omit<LineComment, 'text'>) => void;
   label: string;
+  theme: CodeTheme;
 }
 
-export function CodePanel({ files, before, comments = [], onEdit, label }: Props) {
+export function CodePanel({ files, before, comments = [], onEdit, label, theme }: Props) {
   const [mode, setMode] = useState<'diff' | 'full'>(before ? 'diff' : 'full');
   const names = useMemo(() => {
     const paths = [...new Set([...(before?.keys() ?? []), ...files.keys()])];
@@ -19,9 +22,10 @@ export function CodePanel({ files, before, comments = [], onEdit, label }: Props
       || a.localeCompare(b));
   }, [before, files]);
   const [selected, setSelected] = useState('');
-  const path = selected || names[0];
+  const path = selected || names[0] || '';
   const previous = before?.get(path);
   const current = files.get(path);
+  const tokens = useCodeTokens(path, theme, previous, current);
   const changed = !!before && current !== previous;
   const showDiff = mode === 'diff' && changed;
   const rows = useMemo(() => (
@@ -56,7 +60,7 @@ export function CodePanel({ files, before, comments = [], onEdit, label }: Props
         </div>
         {mode === 'diff' && !changed && <p className="panel-note">変更のない関連ファイルです。</p>}
         {current === undefined && !showDiff && <p className="panel-note">変更後のコードには含まれないファイルです。</p>}
-        <div className="code-scroll" tabIndex={0} role="region" aria-label={path ? path + ' のコード' : 'コード'}>
+        <div className="code-scroll" data-theme={theme} tabIndex={0} role="region" aria-label={path ? path + ' のコード' : 'コード'}>
           <table className="code-table">
             <tbody>
               {rows.map((row, index) => {
@@ -65,6 +69,7 @@ export function CodePanel({ files, before, comments = [], onEdit, label }: Props
                 }
                 const side = row.kind === 'deletion' ? 'before' : 'submitted';
                 const line = (side === 'before' ? row.oldLine : row.newLine)!;
+                const lineTokens = tokens?.[side][line - 1];
                 const anchor = { file: path, side, line } as const;
                 const hasComment = comments.some((comment) => matchesComment(comment, anchor));
                 return (
@@ -80,7 +85,11 @@ export function CodePanel({ files, before, comments = [], onEdit, label }: Props
                     {showDiff && <td className="line-number">{row.oldLine ?? ''}</td>}
                     <td className="line-number">{row.newLine ?? ''}</td>
                     {showDiff && <td className="diff-mark">{row.kind === 'addition' ? '+' : row.kind === 'deletion' ? '−' : ' '}</td>}
-                    <td className="source-line"><code>{row.text || ' '}</code></td>
+                    <td className="source-line">
+                      <code>{lineTokens?.length
+                        ? lineTokens.map((token) => <span key={token.offset} style={{ color: token.color }}>{token.content}</span>)
+                        : row.text || ' '}</code>
+                    </td>
                   </tr>
                 );
               })}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { codeThemes, type CodeTheme } from './code-theme.ts';
 import { sourceLines } from './code-lines.ts';
 import { CodePanel } from './code-panel.tsx';
 import { matchesComment, readDraft, updateComment, type Draft, type LineComment } from './draft.ts';
@@ -13,7 +14,12 @@ interface SourceState {
   submitted: SourceFiles;
 }
 
-export function Workspace({ exercise, language }: { exercise: Exercise; language: Language }) {
+export function Workspace({ exercise, language, theme, onTheme }: {
+  exercise: Exercise;
+  language: Language;
+  theme: CodeTheme;
+  onTheme: (theme: CodeTheme) => void;
+}) {
   const storageKey = 'review-quest:v1:' + exercise.id + ':' + language;
   const [saved, setSaved] = useState(() => readDraft(() => localStorage.getItem(storageKey)));
   const [editor, setEditor] = useState<LineComment>();
@@ -64,9 +70,16 @@ export function Workspace({ exercise, language }: { exercise: Exercise; language
           </div>
         ))}
       </section>
-      <h2 className="code-heading">レビュー対象のコード</h2>
+      <div className="code-heading">
+        <h2>レビュー対象のコード</h2>
+        <label className="theme-picker">コードの配色
+          <select value={theme} onChange={(event) => onTheme(event.target.value as CodeTheme)}>
+            {Object.entries(codeThemes).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
+      </div>
       {sources
-        ? <CodePanel files={sources.submitted} before={sources.before} comments={saved.draft.comments}
+        ? <CodePanel files={sources.submitted} before={sources.before} comments={saved.draft.comments} theme={theme}
             label="レビュー対象のコード" onEdit={(anchor) => {
               setEditor(saved.draft.comments.find((comment) => matchesComment(comment, anchor)) ?? { ...anchor, text: '' });
             }} />
@@ -82,7 +95,7 @@ export function Workspace({ exercise, language }: { exercise: Exercise; language
           onClick={() => setAnswerOpen(!answerOpen)}>{answerOpen ? '答え合わせを閉じる' : '答え合わせ'}</button>
       </div>
       <div id="answer">
-        {answerOpen && sources && <Answer exercise={exercise} language={language} submitted={sources.submitted} />}
+        {answerOpen && sources && <Answer exercise={exercise} language={language} submitted={sources.submitted} theme={theme} />}
       </div>
     </>
   );
@@ -94,10 +107,11 @@ function findingLocation(location: string, submitted: SourceFiles) {
   return index >= 0 ? file + ' ・ ' + (index + 1) + ' 行' : file;
 }
 
-function Answer({ exercise, language, submitted }: {
+function Answer({ exercise, language, submitted, theme }: {
   exercise: Exercise;
   language: Language;
   submitted: SourceFiles;
+  theme: CodeTheme;
 }) {
   const [answer, setAnswer] = useState<{ findings: Finding[]; fixed: SourceFiles; checks: SourceFiles }>();
   const [error, setError] = useState(false);
@@ -128,10 +142,10 @@ function Answer({ exercise, language, submitted }: {
         ))}
       </ul>
       <h2>修正版</h2>
-      <CodePanel files={answer.fixed} before={submitted} label="修正版のコード" />
+      <CodePanel files={answer.fixed} before={submitted} label="修正版のコード" theme={theme} />
       <details className="answer-checks">
         <summary>検証テスト</summary>
-        <CodePanel files={answer.checks} label="検証テストのコード" />
+        <CodePanel files={answer.checks} label="検証テストのコード" theme={theme} />
       </details>
     </section>
   );

@@ -1,11 +1,13 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { codeThemeKey, readCodeTheme, type CodeTheme } from './code-theme.ts';
 import { Catalog } from './catalog.tsx';
 import { exercises } from './exercises.ts';
 import { Workspace } from './workspace.tsx';
 import './styles.css';
 
 function App() {
+  const [theme, setTheme] = useState(() => readCodeTheme(() => localStorage.getItem(codeThemeKey)));
   const [hash, setHash] = useState(window.location.hash);
   useEffect(() => {
     const routeChanged = () => {
@@ -15,6 +17,15 @@ function App() {
     window.addEventListener('hashchange', routeChanged);
     return () => window.removeEventListener('hashchange', routeChanged);
   }, []);
+  function updateTheme(next: CodeTheme) {
+    setTheme(next);
+    try {
+      localStorage.setItem(codeThemeKey, next);
+    } catch {
+      return;
+    }
+  }
+
   const [, route, id, language] = hash.split('/');
   const exercise = route === 'exercise' ? exercises.find((item) => item.id === id) : undefined;
   const variant = exercise?.languages.find((item) => item === language);
@@ -32,7 +43,7 @@ function App() {
       </header>
       <main className="shell main">
         {exercise && variant
-          ? <Workspace key={exercise.id + '/' + variant} exercise={exercise} language={variant} />
+          ? <Workspace key={exercise.id + '/' + variant} exercise={exercise} language={variant} theme={theme} onTheme={updateTheme} />
           : isHome
             ? <Catalog />
             : <section><h1>問題が見つかりません</h1><a href="#/">問題一覧に戻る</a></section>}
