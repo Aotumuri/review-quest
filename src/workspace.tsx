@@ -105,16 +105,14 @@ export function Workspace({ exercise, language, theme, onTheme }: {
       <ReviewAssessment exercise={exercise} language={language} draft={saved.draft} ai={ai} />
       <div className="answer-toggle">
         <button type="button" className="primary" aria-expanded={answerOpen} aria-controls="answer"
-          onClick={() => {
-            if (!answerOpen) {
-              saveReviewed(exercise.id);
-              setReviewed(true);
-            }
-            setAnswerOpen(!answerOpen);
-          }}>{answerOpen ? '答え合わせを閉じる' : '答え合わせ'}</button>
+          onClick={() => setAnswerOpen(!answerOpen)}>{answerOpen ? '答え合わせを閉じる' : '答え合わせ'}</button>
       </div>
       <div id="answer">
-        {answerOpen && sources && <Answer exercise={exercise} language={language} submitted={sources.submitted} theme={theme} />}
+        {answerOpen && sources && <Answer exercise={exercise} language={language} submitted={sources.submitted} theme={theme}
+          onLoaded={() => {
+            saveReviewed(exercise.id);
+            setReviewed(true);
+          }} />}
       </div>
     </>
   );
@@ -142,18 +140,23 @@ function findingLocation(location: string, submitted: SourceFiles) {
   return index >= 0 ? file + ' ・ ' + (index + 1) + ' 行' : file;
 }
 
-function Answer({ exercise, language, submitted, theme }: {
+function Answer({ exercise, language, submitted, theme, onLoaded }: {
   exercise: Exercise;
   language: Language;
   submitted: SourceFiles;
   theme: CodeTheme;
+  onLoaded: () => void;
 }) {
   const [answer, setAnswer] = useState<{ findings: Finding[]; fixed: SourceFiles; checks: SourceFiles }>();
   const [error, setError] = useState(false);
   useEffect(() => {
     let current = true;
     Promise.all([loadAnswer(exercise.id), loadSources(exercise.id, language, 'fixed'), loadChecks(exercise.id, language)]).then(
-      ([findings, fixed, checks]) => { if (current) setAnswer({ findings, fixed, checks }); },
+      ([findings, fixed, checks]) => {
+        if (!current) return;
+        setAnswer({ findings, fixed, checks });
+        onLoaded();
+      },
       () => { if (current) setError(true); },
     );
     return () => { current = false; };
