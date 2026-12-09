@@ -8,7 +8,7 @@ import {
   difficulties, exerciseHref, exercises, formats, languages, loadAnswer, loadChecks, loadSources,
   type Exercise, type Finding, type Language, type SourceFiles,
 } from './exercises.ts';
-import { draftKey, loadProgress, nextExercise, saveReviewed, storedResumeLanguage, storedStatus } from './progress.ts';
+import { draftKey, loadProgress, nextExercise, saveMarks, saveReviewed, storedResumeLanguage, storedStatus } from './progress.ts';
 import { anchorLabel, CommentEditor, ReviewDraft, type CommentEditorState } from './review-draft.tsx';
 import type { Coverage } from './review-assist.ts';
 import { ReviewAssessment, ReviewHint } from './review-assist-panel.tsx';
@@ -203,6 +203,9 @@ function Answer({ exercise, language, submitted, theme, draft, onLoaded }: {
         if (!current) return;
         setAnswer({ findings, fixed, checks });
         onLoaded();
+        // Marks saved for findings that no longer exist are dropped.
+        const stored = loadProgress()[exercise.id]?.marks ?? {};
+        setMarks(Object.fromEntries(findings.flatMap(({ title }) => stored[title] ? [[title, stored[title]]] : [])));
       },
       () => { if (current) setError(true); },
     );
@@ -213,7 +216,7 @@ function Answer({ exercise, language, submitted, theme, draft, onLoaded }: {
   return (
     <section className="answer" aria-label="模範レビューと修正版">
       <h2>模範レビュー</h2>
-      <p className="muted">各指摘の下に、同じ箇所の近くに書いたあなたのコメントを並べています。見比べて、見つけられたかを選んでください。</p>
+      <p className="muted">各指摘の下に、同じ箇所の近くに書いたあなたのコメントを並べています。見比べて、見つけられたかを選んでください。選んだ結果は問題一覧の進み具合に記録されます。</p>
       <MarkSummary findings={answer.findings} marks={marks} />
       <ul className="findings">
         {answer.findings.map((finding) => {
@@ -241,7 +244,11 @@ function Answer({ exercise, language, submitted, theme, draft, onLoaded }: {
                 {Object.entries(markLabels).map(([value, label]) => (
                   <label key={value} className={mark === value ? 'checked' : undefined}>
                     <input type="radio" name={'mark-' + finding.title} value={value} checked={mark === value}
-                      onChange={() => setMarks({ ...marks, [finding.title]: value as Coverage })} />
+                      onChange={() => {
+                        const next = { ...marks, [finding.title]: value as Coverage };
+                        setMarks(next);
+                        saveMarks(exercise.id, next, answer.findings.length);
+                      }} />
                     {label}
                   </label>
                 ))}

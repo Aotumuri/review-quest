@@ -419,3 +419,5 @@ textarea { display: block; width: 100%; margin-top: .32rem; padding: .5rem .6rem
 .finding-mark label { display: inline-flex; align-items: center; gap: .25rem; padding: .2rem .6rem; border: 1px solid var(--control-line); border-radius: 999px; font-size: .88rem; cursor: pointer; }
 .finding-mark label.checked { border-color: var(--accent); background: var(--accent-bg); color: var(--accent-hover); font-weight: 650; }
 .finding-mark input { margin: 0; accent-color: var(--accent); }
+.found-count { color: var(--text-muted); font-size: .8rem; }
+.found-total { margin: .45rem 0 0; font-size: .92rem; }
