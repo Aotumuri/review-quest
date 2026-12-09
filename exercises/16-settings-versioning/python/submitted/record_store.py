@@ -1,0 +1,6 @@
+from typing import Protocol
+
+
+class RecordStore(Protocol):
+    def read(self, record_id: str) -> dict: ...
+    def write(self, record_id: str, record: dict) -> None: ...

@@ -1,0 +1,30 @@
+[
+  {
+    "title": "設定を読むだけで旧レコードを書き換えない",
+    "priority": "高",
+    "location": {
+      "typescript": "settings-repository.ts#if (record.version",
+      "python": "settings_repository.py#if record["
+    },
+    "requirement": "v1からv2に書き換えるのは明示的な更新の保存時。",
+    "impact": "参照だけで互換性が変わり、切り戻したサービスが設定を読めなくなる。",
+    "fix": "読み取りではデコードに留め、更新の経路でのみエンコードと保存を行う。",
+    "cases": [
+      "read-v1-without-write"
+    ]
+  },
+  {
+    "title": "未知の保存形式をv2として解釈しない",
+    "priority": "高",
+    "location": {
+      "typescript": "settings-codec.ts#const options",
+      "python": "settings_codec.py#options ="
+    },
+    "requirement": "未知の版は更新を拒否して、保存内容を維持する。",
+    "impact": "互換性のないレコードが既定値で読み込まれ、言語を更新すると他の設定まで失われる。",
+    "fix": "デコードの入口で版を確認し、対応外なら例外を返す。",
+    "cases": [
+      "unsupported-record-is-preserved"
+    ]
+  }
+]
