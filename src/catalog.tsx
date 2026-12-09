@@ -99,7 +99,7 @@ function Welcome({ first, onDismiss }: { first?: (typeof exercises)[number]; onD
       <h2 id="welcome-heading">Review Quest へようこそ</h2>
       <p>実務に近いTypeScript・Pythonのコードを読んで、コードレビューを練習するサイトです。登録は不要で、書いたレビューと進み具合はこのブラウザーに保存されます。</p>
       <ol className="welcome-steps">
-        <li><strong>コードを読んで指摘する</strong><span>課題文を読み、気になる行の行番号を押して行コメントを書きます。</span></li>
+        <li><strong>コードを読んで指摘する</strong><span>課題文を読み、気になる行の行番号の左にある「＋」を押して行コメントを書きます。</span></li>
         <li><strong>総評をまとめる</strong><span>変更全体についての意見や、いちばん大事な指摘を総評に書きます。</span></li>
         <li><strong>答え合わせをする</strong><span>模範レビュー・修正版・検証テストと見比べて、見落としを確認します。</span></li>
       </ol>

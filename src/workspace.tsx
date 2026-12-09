@@ -69,7 +69,7 @@ export function Workspace({ exercise, language, theme, onTheme }: {
         </div>
       </div>
       <ReviewSteps steps={[
-        { label: '気になる行にコメント', detail: '行番号を押して指摘を書く', done: saved.draft.comments.length > 0 },
+        { label: '気になる行にコメント', detail: '行番号の左の「＋」を押して指摘を書く', done: saved.draft.comments.length > 0 },
         { label: '総評を書く', detail: '全体の意見をまとめる', done: saved.draft.summary.trim() !== '' },
         { label: '答え合わせ', detail: 'ページ下部で模範レビューと比べる', done: reviewed },
       ]} />
