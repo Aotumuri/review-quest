@@ -1,4 +1,5 @@
-import type { Draft } from './draft.ts';
+import { coversLine, type Draft } from './draft.ts';
+import { locateFinding } from './finding-location.ts';
 import type { Exercise, Finding, Language, SourceFiles } from './exercises.ts';
 
 export const coverageLabels = {
@@ -114,18 +115,40 @@ function reviewEvidence(draft: Draft) {
   ).map((entry, index) => ({ id: 'R' + (index + 1), ...entry }));
 }
 
-export function assessmentRequest(finding: Finding, language: Language, draft: Draft) {
+export function acceptedLineMatch(
+  finding: Finding,
+  id: number,
+  language: Language,
+  draft: Draft,
+  submitted?: SourceFiles,
+): Match | undefined {
+  if (!finding.acceptedCommentPatterns?.length) return;
+  const target = locateFinding(finding.location[language], submitted);
+  if (target.line === undefined) return;
+
+  const patterns = finding.acceptedCommentPatterns.map((pattern) => new RegExp(pattern, 'u'));
+  for (const comment of draft.comments) {
+    if (!coversLine(comment, target.file, 'submitted', target.line)) continue;
+    const text = comment.text.trim();
+    const normalized = text.normalize('NFKC').replace(/\s/g, '');
+    if (normalized.length <= 300 && patterns.some((pattern) => pattern.test(normalized))) {
+      return { id, coverage: 'found', evidence: text, missing: [] };
+    }
+  }
+}
+
+export function assessmentRequest(finding: Finding, language: Language, draft: Draft, submitted?: SourceFiles) {
   const evidence = reviewEvidence(draft);
   const prompt = [
     '受講者がレビュー本文に明示した内容を、照合基準の1件と比べます。',
     '基準と同じ問題への具体的な指摘がある場合だけ、根拠の文の番号を evidenceId に入れます。単語が共通するだけなら none です。基準にしかない文は根拠にできません。',
-    'cause はこの問題の要件と原因を本文が指摘していれば true です。',
+    'cause は見本と同じ欠陥を具体的に指摘していれば true です。該当するコード行に、その欠陥が起きる条件と誤った結果を書いていれば、要件の言い直しや修正案も必要という意味ではありません。行番号だけでは true にしません。',
     'impact は具体的な入力に対する誤った結果や、利用者への不利益が本文に書かれている場合だけ true です。原因だけから影響を推測しません。',
     'fix は何をどう変えるかの提案が本文にあれば true です。見本と同じ言い方は不要です。',
     '3項目を独立に確認し、本文だけで判断できないものは false にします。',
     '例：基準が「遅延時に再試行がない」で、本文が「表示順が逆」のみなら、evidenceId は none、他の3項目はすべて false です。',
     '照合基準：' + JSON.stringify({
-      title: finding.title, location: finding.location[language],
+      title: finding.title, location: locateFinding(finding.location[language], submitted),
       cause: finding.requirement, impact: finding.impact, fix: finding.fix,
     }),
     'レビュー本文：' + JSON.stringify(evidence),
