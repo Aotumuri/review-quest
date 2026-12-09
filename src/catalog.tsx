@@ -109,6 +109,7 @@ function Welcome({ first, onDismiss }: { first?: (typeof exercises)[number]; onD
       </ol>
       <div className="button-row">
         {first && <a className="button primary" href={exerciseHref(first.id, storedResumeLanguage(first))}>「{first.title}」から始める</a>}
+        <a className="button" href="#/guide">コメントの書き方を読む</a>
         <button type="button" onClick={onDismiss}>閉じて一覧を見る</button>
       </div>
     </section>
