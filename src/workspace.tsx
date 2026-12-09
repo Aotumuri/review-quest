@@ -7,6 +7,7 @@ import {
   difficulties, exerciseHref, formats, languages, loadAnswer, loadChecks, loadSources,
   type Exercise, type Finding, type Language, type SourceFiles,
 } from './exercises.ts';
+import { draftKey, saveReviewed } from './progress.ts';
 import { CommentEditor, ReviewDraft } from './review-draft.tsx';
 import { ReviewAssessment, ReviewHint } from './review-assist-panel.tsx';
 import { useOnDeviceAI } from './use-on-device-ai.ts';
@@ -22,7 +23,7 @@ export function Workspace({ exercise, language, theme, onTheme }: {
   theme: CodeTheme;
   onTheme: (theme: CodeTheme) => void;
 }) {
-  const storageKey = 'review-quest:v1:' + exercise.id + ':' + language;
+  const storageKey = draftKey(exercise.id, language);
   const [saved, setSaved] = useState(() => readDraft(() => localStorage.getItem(storageKey)));
   const [editor, setEditor] = useState<LineComment>();
   const [sources, setSources] = useState<SourceState>();
@@ -98,7 +99,10 @@ export function Workspace({ exercise, language, theme, onTheme }: {
       <ReviewAssessment exercise={exercise} language={language} draft={saved.draft} ai={ai} />
       <div className="answer-toggle">
         <button type="button" className="primary" aria-expanded={answerOpen} aria-controls="answer"
-          onClick={() => setAnswerOpen(!answerOpen)}>{answerOpen ? '答え合わせを閉じる' : '答え合わせ'}</button>
+          onClick={() => {
+            if (!answerOpen) saveReviewed(exercise.id);
+            setAnswerOpen(!answerOpen);
+          }}>{answerOpen ? '答え合わせを閉じる' : '答え合わせ'}</button>
       </div>
       <div id="answer">
         {answerOpen && sources && <Answer exercise={exercise} language={language} submitted={sources.submitted} theme={theme} />}
