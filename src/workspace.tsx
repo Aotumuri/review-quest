@@ -7,6 +7,7 @@ import {
   difficulties, exerciseHref, formats, languages, loadAnswer, loadChecks, loadSources,
   type Exercise, type Finding, type Language, type SourceFiles,
 } from './exercises.ts';
+import { draftKey, loadProgress, saveReviewed } from './progress.ts';
 import { CommentEditor, ReviewDraft } from './review-draft.tsx';
 import { ReviewAssessment, ReviewHint } from './review-assist-panel.tsx';
 import { useOnDeviceAI } from './use-on-device-ai.ts';
@@ -22,12 +23,13 @@ export function Workspace({ exercise, language, theme, onTheme }: {
   theme: CodeTheme;
   onTheme: (theme: CodeTheme) => void;
 }) {
-  const storageKey = 'review-quest:v1:' + exercise.id + ':' + language;
+  const storageKey = draftKey(exercise.id, language);
   const [saved, setSaved] = useState(() => readDraft(() => localStorage.getItem(storageKey)));
   const [editor, setEditor] = useState<LineComment>();
   const [sources, setSources] = useState<SourceState>();
   const [sourceError, setSourceError] = useState(false);
   const [answerOpen, setAnswerOpen] = useState(false);
+  const [reviewed, setReviewed] = useState(() => Boolean(loadProgress()[exercise.id]));
   const ai = useOnDeviceAI();
 
   useEffect(() => {
@@ -66,6 +68,11 @@ export function Workspace({ exercise, language, theme, onTheme }: {
           </div>
         </div>
       </div>
+      <ReviewSteps steps={[
+        { label: '気になる行にコメント', detail: '行番号の左の「＋」を押して指摘を書く', done: saved.draft.comments.length > 0 },
+        { label: '総評を書く', detail: '全体の意見をまとめる', done: saved.draft.summary.trim() !== '' },
+        { label: '答え合わせ', detail: 'ページ下部で模範レビューと比べる', done: reviewed },
+      ]} />
       <section className="brief" aria-label="課題文">
         {exercise.sections.map((section) => (
           <div key={section.title}>
@@ -101,9 +108,29 @@ export function Workspace({ exercise, language, theme, onTheme }: {
           onClick={() => setAnswerOpen(!answerOpen)}>{answerOpen ? '答え合わせを閉じる' : '答え合わせ'}</button>
       </div>
       <div id="answer">
-        {answerOpen && sources && <Answer exercise={exercise} language={language} submitted={sources.submitted} theme={theme} />}
+        {answerOpen && sources && <Answer exercise={exercise} language={language} submitted={sources.submitted} theme={theme}
+          onLoaded={() => {
+            saveReviewed(exercise.id);
+            setReviewed(true);
+          }} />}
       </div>
     </>
+  );
+}
+
+function ReviewSteps({ steps }: { steps: { label: string; detail: string; done: boolean }[] }) {
+  const current = steps.findIndex((step) => !step.done);
+  return (
+    <ol className="review-steps" aria-label="レビューの進め方">
+      {steps.map((step, index) => (
+        <li key={step.label} className={step.done ? 'done' : index === current ? 'current' : undefined}
+          aria-current={index === current ? 'step' : undefined}>
+          <span className="step-marker" aria-hidden="true">{step.done ? '✓' : index + 1}</span>
+          <span><strong>{step.label}</strong><small>{step.detail}</small></span>
+          {step.done && <span className="visually-hidden">（完了）</span>}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -113,18 +140,23 @@ function findingLocation(location: string, submitted: SourceFiles) {
   return index >= 0 ? file + ' ・ ' + (index + 1) + ' 行' : file;
 }
 
-function Answer({ exercise, language, submitted, theme }: {
+function Answer({ exercise, language, submitted, theme, onLoaded }: {
   exercise: Exercise;
   language: Language;
   submitted: SourceFiles;
   theme: CodeTheme;
+  onLoaded: () => void;
 }) {
   const [answer, setAnswer] = useState<{ findings: Finding[]; fixed: SourceFiles; checks: SourceFiles }>();
   const [error, setError] = useState(false);
   useEffect(() => {
     let current = true;
     Promise.all([loadAnswer(exercise.id), loadSources(exercise.id, language, 'fixed'), loadChecks(exercise.id, language)]).then(
-      ([findings, fixed, checks]) => { if (current) setAnswer({ findings, fixed, checks }); },
+      ([findings, fixed, checks]) => {
+        if (!current) return;
+        setAnswer({ findings, fixed, checks });
+        onLoaded();
+      },
       () => { if (current) setError(true); },
     );
     return () => { current = false; };

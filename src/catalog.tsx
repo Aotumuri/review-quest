@@ -1,24 +1,49 @@
 import { useState } from 'react';
 import { difficulties, exerciseHref, exercises, formats, languages } from './exercises.ts';
+import { nextExercise, progressLabels, storedResumeLanguage, storedStatus, type ProgressStatus } from './progress.ts';
+
+const welcomeKey = 'review-quest:v1:welcome-dismissed';
 
 export function Catalog() {
   const [difficulty, setDifficulty] = useState('');
   const [language, setLanguage] = useState('');
   const [format, setFormat] = useState('');
+  const [status, setStatus] = useState('');
+  const [statuses] = useState(() => new Map(exercises.map((item) => [item.id, storedStatus(item)])));
+  const [welcome, setWelcome] = useState(() => {
+    try {
+      return localStorage.getItem(welcomeKey) === null;
+    } catch {
+      return true;
+    }
+  });
+  const next = nextExercise(exercises, statuses);
+  function dismissWelcome() {
+    setWelcome(false);
+    try {
+      localStorage.setItem(welcomeKey, '1');
+    } catch {
+      return;
+    }
+  }
   const options = [
     { label: '難易度', value: difficulty, update: setDifficulty, values: difficulties },
     { label: '言語', value: language, update: setLanguage, values: languages },
     { label: '出題形式', value: format, update: setFormat, values: formats },
+    { label: '進み具合', value: status, update: setStatus, values: progressLabels },
   ];
   const result = exercises.filter((item) => (
     (!difficulty || item.difficulty === difficulty)
     && (!format || item.format === format)
     && (!language || item.languages.some((variant) => variant === language))
+    && (!status || statuses.get(item.id) === status)
   ));
 
   return (
     <>
       <h1>問題一覧</h1>
+      {welcome && <Welcome first={next} onDismiss={dismissWelcome} />}
+      <ProgressSummary statuses={statuses} next={next} showNext={!welcome} />
       <div className="filter-bar">
         {options.map((option) => (
           <label key={option.label}>{option.label}
@@ -37,12 +62,16 @@ export function Catalog() {
           </div>
           <ul className="exercise-list" aria-label="問題">
             {result.map((item) => {
-              const variant = item.languages.find((entry) => entry === language) ?? item.languages[0];
+              const variant = item.languages.find((entry) => entry === language) ?? storedResumeLanguage(item);
+              const state = statuses.get(item.id) ?? 'new';
               return (
                 <li key={item.id}>
                   <a className="exercise-row" href={exerciseHref(item.id, variant)}>
                     <div className="row-topic">
-                      <h2>{item.title}</h2>
+                      <div className="row-title">
+                        <h2>{item.title}</h2>
+                        <StatusBadge status={state} />
+                      </div>
                       <p>{item.summary}</p>
                     </div>
                     <span className="row-language">{item.languages.map((entry) => languages[entry]).join(' / ')}</span>
@@ -57,5 +86,67 @@ export function Catalog() {
       )}
       {result.length === 0 && <p className="empty-results">条件に合う問題がありません。</p>}
     </>
+  );
+}
+
+export function StatusBadge({ status }: { status: ProgressStatus }) {
+  return <span className={'status-badge status-' + status}>{progressLabels[status]}</span>;
+}
+
+function Welcome({ first, onDismiss }: { first?: (typeof exercises)[number]; onDismiss: () => void }) {
+  return (
+    <section className="welcome" aria-labelledby="welcome-heading">
+      <h2 id="welcome-heading">Review Quest へようこそ</h2>
+      <p>実務に近いTypeScript・Pythonのコードを読んで、コードレビューを練習するサイトです。登録は不要で、書いたレビューと進み具合はこのブラウザーに保存されます。</p>
+      <ol className="welcome-steps">
+        <li><strong>コードを読んで指摘する</strong><span>課題文を読み、気になる行の行番号の左にある「＋」を押して行コメントを書きます。</span></li>
+        <li><strong>総評をまとめる</strong><span>変更全体についての意見や、いちばん大事な指摘を総評に書きます。</span></li>
+        <li><strong>答え合わせをする</strong><span>模範レビュー・修正版・検証テストと見比べて、見落としを確認します。</span></li>
+      </ol>
+      <div className="button-row">
+        {first && <a className="button primary" href={exerciseHref(first.id, storedResumeLanguage(first))}>「{first.title}」から始める</a>}
+        <button type="button" onClick={onDismiss}>閉じて一覧を見る</button>
+      </div>
+    </section>
+  );
+}
+
+function ProgressSummary({ statuses, next, showNext }: {
+  statuses: Map<string, ProgressStatus>;
+  next?: (typeof exercises)[number];
+  showNext: boolean;
+}) {
+  const reviewed = exercises.filter((item) => statuses.get(item.id) === 'reviewed').length;
+  const drafting = exercises.filter((item) => statuses.get(item.id) === 'drafting').length;
+  const groups = Object.entries(difficulties).map(([key, label]) => {
+    const items = exercises.filter((item) => item.difficulty === key);
+    return { label, total: items.length, done: items.filter((item) => statuses.get(item.id) === 'reviewed').length };
+  });
+  const formatGroups = Object.entries(formats).map(([key, label]) => {
+    const items = exercises.filter((item) => item.format === key);
+    return { label, total: items.length, done: items.filter((item) => statuses.get(item.id) === 'reviewed').length };
+  });
+  return (
+    <section className="progress-summary" aria-labelledby="progress-heading">
+      <div className="progress-total">
+        <h2 id="progress-heading">進み具合</h2>
+        <p><strong>{reviewed}</strong> / {exercises.length} 問 答え合わせ済み
+          {drafting > 0 && <span className="muted">（下書き中 {drafting} 問）</span>}</p>
+        <progress max={exercises.length} value={reviewed} aria-label="答え合わせ済みの割合" />
+        {showNext && next && (
+          <p className="next-exercise">{statuses.get(next.id) === 'drafting' ? '続きから' : '次のおすすめ'}：
+            <a href={exerciseHref(next.id, storedResumeLanguage(next))}>{next.title}</a></p>
+        )}
+        {showNext && !next && <p className="next-exercise">すべての問題を答え合わせしました。</p>}
+      </div>
+      <dl className="progress-groups">
+        {[...groups, ...formatGroups].map((group) => (
+          <div key={group.label}>
+            <dt>{group.label}</dt>
+            <dd>{group.done} / {group.total}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }

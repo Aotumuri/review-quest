@@ -85,6 +85,91 @@ select {
 .row-topic h2 { color: var(--ink); font-size: 1rem; font-weight: 670; }
 .exercise-row:hover h2 { text-decoration: underline; }
 .row-topic p { margin-top: .16rem; }
+.row-title { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .5rem; }
+.status-badge {
+  display: inline-block;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: .05rem .5rem;
+  font-size: .76rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.status-new { color: var(--text-muted); }
+.status-drafting { border-color: #e0c27a; background: #fff8e6; color: #6b4e00; }
+.status-reviewed { border-color: #9fd0ad; background: #ecf8ef; color: #1c5e30; }
+
+.progress-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .8rem 2rem;
+  margin-top: 1rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.progress-total { display: grid; gap: .3rem; min-width: 15rem; }
+.progress-total h2 { font-size: .88rem; color: var(--text-muted); font-weight: 620; }
+.progress-total strong { font-size: 1.35rem; }
+.progress-total progress { width: 100%; height: .55rem; accent-color: var(--accent); }
+.review-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: .88rem;
+}
+.review-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  padding: .55rem .7rem;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--text-muted);
+}
+.review-steps li.current { border-color: var(--accent); background: var(--accent-bg); color: var(--ink); }
+.review-steps li.done { color: var(--ink); }
+.review-steps small { display: block; color: var(--text-muted); font-size: .8rem; }
+.step-marker {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 1px solid var(--control-line);
+  border-radius: 50%;
+  font-size: .78rem;
+  font-weight: 700;
+}
+.review-steps .current .step-marker { border-color: var(--accent); background: var(--accent); color: white; }
+.review-steps .done .step-marker { border-color: #9fd0ad; background: #ecf8ef; color: #1c5e30; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 600px) {
+  .review-steps { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
+  .review-steps li { padding: .35rem .6rem; align-items: center; }
+  .review-steps small { display: none; }
+}
+.next-exercise { font-size: .88rem; }
+.welcome {
+  margin-top: 1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid #b6c7e5;
+  border-radius: 5px;
+  background: var(--accent-bg);
+}
+.welcome h2 { font-size: 1.1rem; }
+.welcome > p { margin-top: .35rem; }
+.welcome-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .6rem; margin: .8rem 0; padding-left: 1.3rem; }
+.welcome-steps li span { display: block; color: var(--text-muted); font-size: .88rem; }
+.welcome .button-row { gap: .5rem; }
+.progress-groups { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; margin: 0; font-size: .86rem; }
+.progress-groups div { display: grid; }
+.progress-groups dt { color: var(--text-muted); }
+.progress-groups dd { margin: 0; font-weight: 620; }
 
 .exercise-meta {
   display: flex;
@@ -162,8 +247,9 @@ button:hover { background: var(--subtle); }
 button[aria-pressed="true"] { background: var(--accent-bg); border-color: #b6c7e5; color: var(--accent-hover); }
 button:disabled { opacity: .55; cursor: default; }
 .segmented button { font-size: .85rem; }
-button.primary { background: var(--accent); border-color: var(--accent); color: white; padding: .42rem .8rem; font-weight: 650; }
-button.primary:hover { background: var(--accent-hover); }
+a.button { display: inline-block; border: 1px solid var(--control-line); border-radius: 4px; padding: .27rem .6rem; text-decoration: none; }
+button.primary, a.button.primary { background: var(--accent); border-color: var(--accent); color: white; padding: .42rem .8rem; font-weight: 650; }
+button.primary:hover, a.button.primary:hover { background: var(--accent-hover); }
 
 .code-scroll {
   --code-bg: #fff;
