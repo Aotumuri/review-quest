@@ -39,7 +39,7 @@ export function CommentEditor({ target, onText, save, close, remove }: {
         <button type="submit" className="primary" disabled={!target.text.trim()}>保存</button>
         <button type="button" onClick={close}>キャンセル</button>
         {remove && <button type="button" onClick={remove}>削除</button>}
-        <span className="muted shortcut-hint">Ctrl/⌘ + Enter で保存、Esc で閉じる</span>
+        <span className="muted shortcut-hint">Ctrl/⌘ + Enter で保存、Esc で閉じる ・ <a href="#/guide" target="_blank" rel="noopener">書き方のコツ</a></span>
       </div>
     </form>
   );

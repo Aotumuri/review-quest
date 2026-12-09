@@ -421,3 +421,22 @@ textarea { display: block; width: 100%; margin-top: .32rem; padding: .5rem .6rem
 .finding-mark input { margin: 0; accent-color: var(--accent); }
 .found-count { color: var(--text-muted); font-size: .8rem; }
 .found-total { margin: .45rem 0 0; font-size: .92rem; }
+
+.header-nav { display: flex; gap: 1rem; }
+.header-link[aria-current="page"] { color: var(--ink); font-weight: 650; }
+.guide { max-width: 46rem; }
+.guide h2 { margin-top: 1.6rem; }
+.guide-lead { font-size: 1.02rem; }
+.guide-points { padding-left: 1.3rem; }
+.guide-points li { margin-bottom: .6rem; }
+.guide-points strong, .guide-points span { display: block; }
+.guide-examples { display: grid; gap: .8rem; }
+.guide-examples figure { margin: 0; padding: .7rem .9rem; border: 1px solid var(--line); border-radius: 6px; }
+.guide-examples figcaption { font-weight: 650; font-size: .9rem; }
+.guide-examples blockquote { margin: .4rem 0; padding: .45rem .7rem; border-left: 3px solid var(--accent); background: var(--accent-bg); }
+.guide-examples p { margin: 0; }
+.guide-tips li { margin-bottom: .4rem; }
+.guide-back { margin-top: 1.6rem; }
+.backup { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.backup summary { cursor: pointer; font-weight: 650; }
+.backup-confirm { margin-top: .7rem; }
