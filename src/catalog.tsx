@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { difficulties, exerciseHref, exercises, formats, languages } from './exercises.ts';
-import { nextExercise, progressLabels, storedResumeLanguage, storedStatus, type ProgressStatus } from './progress.ts';
+import {
+  loadProgress, markTotals, nextExercise, progressLabels, storedResumeLanguage, storedStatus, type Progress, type ProgressStatus,
+} from './progress.ts';
 
 const welcomeKey = 'review-quest:v1:welcome-dismissed';
 
@@ -10,6 +12,7 @@ export function Catalog() {
   const [format, setFormat] = useState('');
   const [status, setStatus] = useState('');
   const [statuses] = useState(() => new Map(exercises.map((item) => [item.id, storedStatus(item)])));
+  const [progress] = useState(loadProgress);
   const [welcome, setWelcome] = useState(() => {
     try {
       return localStorage.getItem(welcomeKey) === null;
@@ -43,7 +46,7 @@ export function Catalog() {
     <>
       <h1>問題一覧</h1>
       {welcome && <Welcome first={next} onDismiss={dismissWelcome} />}
-      <ProgressSummary statuses={statuses} next={next} showNext={!welcome} />
+      <ProgressSummary statuses={statuses} progress={progress} next={next} showNext={!welcome} />
       <div className="filter-bar">
         {options.map((option) => (
           <label key={option.label}>{option.label}
@@ -71,6 +74,7 @@ export function Catalog() {
                       <div className="row-title">
                         <h2>{item.title}</h2>
                         <StatusBadge status={state} />
+                        <FoundCount entry={progress[item.id]} />
                       </div>
                       <p>{item.summary}</p>
                     </div>
@@ -111,12 +115,24 @@ function Welcome({ first, onDismiss }: { first?: (typeof exercises)[number]; onD
   );
 }
 
-function ProgressSummary({ statuses, next, showNext }: {
+function FoundCount({ entry }: { entry?: Progress[string] }) {
+  if (!entry?.marks || !entry.findings) return null;
+  const marks = Object.values(entry.marks);
+  const found = marks.filter((mark) => mark === 'found').length;
+  const partial = marks.filter((mark) => mark === 'partial').length;
+  return (
+    <span className="found-count">見つけた指摘 {found} / {entry.findings}{partial > 0 && <>（一部 {partial}）</>}</span>
+  );
+}
+
+function ProgressSummary({ statuses, progress, next, showNext }: {
   statuses: Map<string, ProgressStatus>;
+  progress: Progress;
   next?: (typeof exercises)[number];
   showNext: boolean;
 }) {
   const reviewed = exercises.filter((item) => statuses.get(item.id) === 'reviewed').length;
+  const totals = markTotals(Object.fromEntries(exercises.flatMap((item) => progress[item.id] ? [[item.id, progress[item.id]]] : [])));
   const drafting = exercises.filter((item) => statuses.get(item.id) === 'drafting').length;
   const groups = Object.entries(difficulties).map(([key, label]) => {
     const items = exercises.filter((item) => item.difficulty === key);
@@ -133,6 +149,10 @@ function ProgressSummary({ statuses, next, showNext }: {
         <p><strong>{reviewed}</strong> / {exercises.length} 問 答え合わせ済み
           {drafting > 0 && <span className="muted">（下書き中 {drafting} 問）</span>}</p>
         <progress max={exercises.length} value={reviewed} aria-label="答え合わせ済みの割合" />
+        {totals.findings > 0 && (
+          <p className="found-total">模範指摘 {totals.findings} 件のうち <strong>{totals.found}</strong> 件を見つけました
+            {totals.partial > 0 && <span className="muted">（一部だけ {totals.partial} 件）</span>}</p>
+        )}
         {showNext && next && (
           <p className="next-exercise">{statuses.get(next.id) === 'drafting' ? '続きから' : '次のおすすめ'}：
             <a href={exerciseHref(next.id, storedResumeLanguage(next))}>{next.title}</a></p>

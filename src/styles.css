@@ -406,3 +406,18 @@ textarea { display: block; width: 100%; margin-top: .32rem; padding: .5rem .6rem
 .next-step .muted { margin-left: .3rem; }
 .answer-confirm { max-width: 42rem; padding: .8rem 1rem; border: 1px solid #e0c27a; border-radius: 6px; background: #fdf7e7; }
 .answer-confirm p { margin: 0 0 .6rem; }
+.mark-summary { margin: .3rem 0 .2rem; padding: .5rem .7rem; border-radius: 5px; background: var(--subtle); }
+.my-comments { margin-top: .6rem; padding: .5rem .7rem; border-left: 3px solid var(--accent); background: var(--accent-bg); border-radius: 0 5px 5px 0; }
+.my-comments.empty { border-left-color: var(--control-line); background: var(--subtle); }
+.my-comments h4 { margin: 0 0 .25rem; font-size: .88rem; }
+.my-comments ul { list-style: none; padding: 0; margin: 0; }
+.findings .my-comments li { border: 0; padding: .2rem 0; }
+.my-comments li p { margin: .1rem 0 0; white-space: pre-wrap; }
+.my-comments > p { margin: 0; }
+.finding-mark { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .6rem 0 0; padding: 0; border: 0; }
+.finding-mark legend { float: left; margin-right: .4rem; font-size: .88rem; font-weight: 650; }
+.finding-mark label { display: inline-flex; align-items: center; gap: .25rem; padding: .2rem .6rem; border: 1px solid var(--control-line); border-radius: 999px; font-size: .88rem; cursor: pointer; }
+.finding-mark label.checked { border-color: var(--accent); background: var(--accent-bg); color: var(--accent-hover); font-weight: 650; }
+.finding-mark input { margin: 0; accent-color: var(--accent); }
+.found-count { color: var(--text-muted); font-size: .8rem; }
+.found-total { margin: .45rem 0 0; font-size: .92rem; }

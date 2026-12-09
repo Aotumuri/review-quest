@@ -11,7 +11,24 @@ export const progressLabels: Record<ProgressStatus, string> = {
   reviewed: '答え合わせ済み',
 };
 
-export type Progress = Record<string, { reviewedAt: string }>;
+export type FindingMark = 'found' | 'partial' | 'missed';
+const findingMarks: FindingMark[] = ['found', 'partial', 'missed'];
+
+export interface ExerciseProgress {
+  reviewedAt: string;
+  /** How the learner judged each model finding, by finding title. */
+  marks?: Record<string, FindingMark>;
+  /** Number of model findings when the marks were saved. */
+  findings?: number;
+}
+
+export type Progress = Record<string, ExerciseProgress>;
+
+function readMarks(value: unknown): Record<string, FindingMark> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const marks = Object.entries(value).filter((entry): entry is [string, FindingMark] => findingMarks.includes(entry[1]));
+  return marks.length ? Object.fromEntries(marks) : undefined;
+}
 
 export function draftKey(id: string, language: Language) {
   return 'review-quest:v1:' + id + ':' + language;
@@ -25,8 +42,12 @@ export function readProgress(read: () => string | null): Progress {
     if (!item || typeof item !== 'object' || Array.isArray(item)) return {};
     const progress: Progress = {};
     for (const [id, entry] of Object.entries(item)) {
-      const reviewedAt = (entry as { reviewedAt?: unknown } | null)?.reviewedAt;
-      if (typeof reviewedAt === 'string') progress[id] = { reviewedAt };
+      const { reviewedAt, marks, findings } = (entry ?? {}) as { reviewedAt?: unknown; marks?: unknown; findings?: unknown };
+      if (typeof reviewedAt !== 'string') continue;
+      const saved = readMarks(marks);
+      progress[id] = saved && Number.isInteger(findings) && (findings as number) > 0
+        ? { reviewedAt, marks: saved, findings: findings as number }
+        : { reviewedAt };
     }
     return progress;
   } catch {
@@ -37,6 +58,26 @@ export function readProgress(read: () => string | null): Progress {
 export function markReviewed(progress: Progress, id: string, now: Date): Progress {
   if (progress[id]) return progress;
   return { ...progress, [id]: { reviewedAt: now.toISOString() } };
+}
+
+export function withMarks(progress: Progress, id: string, marks: Record<string, FindingMark>, findings: number, now: Date): Progress {
+  const entry = markReviewed(progress, id, now)[id];
+  return { ...progress, [id]: { reviewedAt: entry.reviewedAt, marks, findings } };
+}
+
+/** Counts findings judged as found across exercises, counting a partly found one as half. */
+export function markTotals(progress: Progress) {
+  let found = 0;
+  let partial = 0;
+  let findings = 0;
+  for (const entry of Object.values(progress)) {
+    if (!entry.marks || !entry.findings) continue;
+    const marks = Object.values(entry.marks);
+    found += marks.filter((mark) => mark === 'found').length;
+    partial += marks.filter((mark) => mark === 'partial').length;
+    findings += entry.findings;
+  }
+  return { found, partial, findings };
 }
 
 function hasDraft(id: string, language: Language, read: (key: string) => string | null) {
@@ -68,6 +109,14 @@ export function loadProgress(): Progress {
 export function saveReviewed(id: string): void {
   try {
     localStorage.setItem(progressKey, JSON.stringify(markReviewed(loadProgress(), id, new Date())));
+  } catch {
+    return;
+  }
+}
+
+export function saveMarks(id: string, marks: Record<string, FindingMark>, findings: number): void {
+  try {
+    localStorage.setItem(progressKey, JSON.stringify(withMarks(loadProgress(), id, marks, findings, new Date())));
   } catch {
     return;
   }
