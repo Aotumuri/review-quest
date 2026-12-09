@@ -1,0 +1,15 @@
+[
+  {
+    "title": "カーソルの比較に同時刻のIDも使う",
+    "priority": "高",
+    "location": {
+      "typescript": "order-page.ts#const remaining"
+    },
+    "requirement": "カーソルは作成時刻とIDで決まる並び順の境界。",
+    "impact": "ページ境界と同じ時刻の注文が、次ページからすべて消える。",
+    "fix": "ソートとカーソルの絞り込みで同じ複合キーの比較関数を共有する。",
+    "cases": [
+      "equal-timestamps"
+    ]
+  }
+]
