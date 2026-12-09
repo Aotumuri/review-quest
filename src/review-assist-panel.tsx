@@ -83,6 +83,7 @@ export function ReviewAssessment({ exercise, language, draft, ai, submitted }: R
   const hasReview = Boolean(review.summary || review.comments.length);
 
   function evaluate() {
+    if (!submitted) return;
     const snapshot = draft;
     void ai.start('assessment', async (session, signal) => {
       const findings = await loadAnswer(exercise.id);
@@ -118,7 +119,7 @@ export function ReviewAssessment({ exercise, language, draft, ai, submitted }: R
       )}
       <div className="button-row">
         {ai.supported && (
-          <button type="button" className="primary" onClick={evaluate} disabled={!hasReview || Boolean(ai.pending)}>
+          <button type="button" className="primary" onClick={evaluate} disabled={!hasReview || !submitted || Boolean(ai.pending)}>
             {assessment ? 'AIで再評価' : 'AIで評価'}
           </button>
         )}
