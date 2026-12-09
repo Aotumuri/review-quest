@@ -26,11 +26,11 @@ export function parseBackup(text: string): Record<string, string> {
   ));
 }
 
-function storedEntries(): [string, string][] {
+function storedEntries(storage: Storage = localStorage): [string, string][] {
   const entries: [string, string][] = [];
-  for (let index = 0; index < localStorage.length; index++) {
-    const key = localStorage.key(index);
-    const value = key === null ? null : localStorage.getItem(key);
+  for (let index = 0; index < storage.length; index++) {
+    const key = storage.key(index);
+    const value = key === null ? null : storage.getItem(key);
     if (key !== null && value !== null) entries.push([key, value]);
   }
   return entries;
@@ -46,8 +46,18 @@ export function downloadBackup(): void {
   setTimeout(() => URL.revokeObjectURL(link.href), 0);
 }
 
-/** Replaces this site's saved values with the backup's. */
-export function restoreBackup(data: Record<string, string>): void {
-  for (const [key] of storedEntries()) if (key.startsWith(storagePrefix)) localStorage.removeItem(key);
-  for (const [key, value] of Object.entries(data)) localStorage.setItem(key, value);
+/** Replaces this site's saved values with the backup's. If a write fails, the earlier values are put back and the error is rethrown. */
+export function restoreBackup(data: Record<string, string>, storage: Storage = localStorage): void {
+  const previous = storedEntries(storage).filter(([key]) => key.startsWith(storagePrefix));
+  const clear = () => {
+    for (const [key] of storedEntries(storage)) if (key.startsWith(storagePrefix)) storage.removeItem(key);
+  };
+  clear();
+  try {
+    for (const [key, value] of Object.entries(data)) storage.setItem(key, value);
+  } catch (error) {
+    clear();
+    for (const [key, value] of previous) storage.setItem(key, value);
+    throw error;
+  }
 }

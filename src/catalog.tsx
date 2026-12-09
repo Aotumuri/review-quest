@@ -195,7 +195,7 @@ function BackupPanel() {
       restoreBackup(pending.data);
       window.location.reload();
     } catch {
-      setMessage({ text: 'このブラウザーに保存できませんでした。', error: true });
+      setMessage({ text: 'このブラウザーに保存できませんでした。記録は読み込む前の状態のままです。', error: true });
     }
     setPending(undefined);
   }
