@@ -3,7 +3,7 @@ import type { Draft } from './draft.ts';
 import { loadAnswer, type Exercise, type Finding, type Language, type SourceFiles } from './exercises.ts';
 import {
   assessmentContext, assessmentRequest, coverageLabels, coverageSummary, criterionLabels, hintQuestions,
-  hintRequest, parseAssessment, parseHint, reviewText, type Coverage, type Hint, type Match,
+  hintRequest, parseHint, parseMatch, reviewText, type Coverage, type Hint, type Match,
 } from './review-assist.ts';
 import { promptModel, type AiTask, type DeviceAI } from './use-on-device-ai.ts';
 
@@ -86,9 +86,18 @@ export function ReviewAssessment({ exercise, language, draft, ai }: ReviewInput 
     const snapshot = draft;
     void ai.start('assessment', async (session, signal) => {
       const findings = await loadAnswer(exercise.id);
-      signal.throwIfAborted();
-      const output = await promptModel(session, assessmentRequest(exercise, language, findings, snapshot), signal);
-      return { snapshot, findings, matches: parseAssessment(output, findings, snapshot) };
+      const matches: Match[] = [];
+      for (const [index, finding] of findings.entries()) {
+        signal.throwIfAborted();
+        const comparison = await session.clone({ signal });
+        try {
+          const output = await promptModel(comparison, assessmentRequest(finding, language, snapshot), signal);
+          matches.push(parseMatch(output, index + 1, snapshot));
+        } finally {
+          comparison.destroy();
+        }
+      }
+      return { snapshot, findings, matches };
     }, setAssessment);
   }
 
@@ -127,12 +136,7 @@ export function ReviewAssessment({ exercise, language, draft, ai }: ReviewInput 
             {assessment.snapshot !== draft && <p className="muted">この結果は評価時点の下書きに基づきます。</p>}
             <ul className="findings assessment-findings">
               {assessment.matches.map((match) => (
-                <li key={match.id}>
-                  <h3>{assessment.findings[match.id - 1].title} <small>・ {coverageLabels[match.coverage]}</small></h3>
-                  {match.evidence && <p className="assessment-evidence">レビュー内の根拠「{match.evidence}」</p>}
-                  {match.missing.length > 0 && <p>書き足す観点・{match.missing.map((criterion) => criterionLabels[criterion]).join('、')}</p>}
-                  <p>{match.feedback}</p>
-                </li>
+                <AssessmentFinding key={match.id} finding={assessment.findings[match.id - 1]} match={match} />
               ))}
             </ul>
           </div>
@@ -142,6 +146,28 @@ export function ReviewAssessment({ exercise, language, draft, ai }: ReviewInput 
         {selfOpen && <SelfAssessment exercise={exercise} language={language} draft={draft} />}
       </div>
     </section>
+  );
+}
+
+function AssessmentFinding({ finding, match }: { finding: Finding; match: Match }) {
+  const reference = { cause: finding.requirement, impact: finding.impact, fix: finding.fix };
+  return (
+    <li>
+      <h3>{finding.title} <small>・ {coverageLabels[match.coverage]}</small></h3>
+      {match.evidence && <p className="assessment-evidence">レビュー内の根拠「{match.evidence}」</p>}
+      {match.missing.length > 0
+        ? <>
+            <p>書き足す候補</p>
+            <dl>
+              {match.missing.map((criterion) => (
+                <div className="assessment-criterion" key={criterion}>
+                  <dt>{criterionLabels[criterion]}</dt><dd>{reference[criterion]}</dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        : <p>要件と原因、影響、修正方針が書けています。</p>}
+    </li>
   );
 }
 

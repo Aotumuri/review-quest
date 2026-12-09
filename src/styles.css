@@ -283,3 +283,4 @@ dialog::backdrop { background: #171b2599; }
 .assessment-copy { margin-top: .65rem; }
 .assessment-copy summary { cursor: pointer; font-weight: 650; }
 .assessment-copy p, .assessment-copy button { margin-top: .3rem; }
+.assessment-criterion { display: contents; }

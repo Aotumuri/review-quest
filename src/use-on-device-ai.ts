@@ -17,6 +17,7 @@ interface PromptOptions {
 
 export interface ModelSession {
   prompt(input: string, options: PromptOptions): Promise<string>;
+  clone(options: { signal: AbortSignal }): Promise<ModelSession>;
   destroy(): void;
 }
 
@@ -111,7 +112,7 @@ export function useOnDeviceAI() {
         setFailure({
           task,
           message: error instanceof Error && error.name === 'QuotaExceededError'
-            ? '端末内AIの入力上限を超えました。総評を短くしてやり直せます。'
+            ? '端末内AIの入力上限を超えました。総評や行コメントを短くしてやり直せます。'
             : '端末内AIから有効な結果を取得できませんでした。',
         });
       }

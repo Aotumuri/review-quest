@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Draft } from './draft.ts';
 import type { Exercise, Finding } from './exercises.ts';
-import { assessmentRequest, coverageSummary, hintRequest, parseAssessment, parseHint } from './review-assist.ts';
+import { assessmentRequest, coverageSummary, hintRequest, parseHint, parseMatch } from './review-assist.ts';
 
 const exercise: Exercise = {
   id: 'demo', title: '注文処理', summary: '注文を確認する', difficulty: 'beginner', format: 'pr',
@@ -31,22 +31,22 @@ test('hints only accept a reviewed file and one of the prewritten questions', ()
   assert.throws(() => parseHint('{"file":"order.ts","lens":"exact-answer"}', sources));
 });
 
-test('scores aligned findings, preserves before-line context, and checks supporting quotes', () => {
-  const request = assessmentRequest(exercise, 'typescript', findings, draft);
-  assert.match(request.prompt, /"version":"変更前","line":6/);
+test('scores aligned findings, preserves before-line context, and checks supporting references', () => {
+  const request = assessmentRequest(findings[0], 'typescript', draft);
+  assert.match(request.prompt, /order\.ts 変更前 6行/);
   assert.match(request.prompt, /空欄の扱い/);
+  assert.doesNotMatch(request.prompt, /合計値/);
 
-  const matched = { id: 1, coverage: 'found', evidence: '空文字は未指定と同じ扱い', missing: ['impact', 'fix'], feedback: '利用者への影響も書いてください。' };
-  const missed = { id: 2, coverage: 'missed', evidence: '', missing: ['cause'], feedback: '合計に適用する順序も確認します。' };
-  const response = (matches: object[]) => JSON.stringify({ matches });
-  const results = parseAssessment(response([missed, matched]), findings, draft);
+  const matched = { evidenceId: 'R2', cause: true, impact: false, fix: false };
+  const missed = { evidenceId: 'none', cause: false, impact: false, fix: false };
+  const results = [parseMatch(JSON.stringify(matched), 1, draft), parseMatch(JSON.stringify(missed), 2, draft)];
   assert.deepEqual(results.map(({ id }) => id), [1, 2]);
+  assert.equal(results[0].evidence, '空文字は未指定と同じ扱いになっています。');
+  assert.deepEqual(results[0].missing, ['impact', 'fix']);
   assert.deepEqual(coverageSummary(results.map(({ coverage }) => coverage)),
     { found: 1, partial: 0, missed: 1, percent: 50 });
-  assert.equal(parseAssessment(response([{ ...matched, missing: ['cause'] }, missed]), findings, draft)[0].coverage, 'partial');
-  assert.throws(() => parseAssessment(response([{ ...matched, evidence: '空文字は有効。' }, missed]), findings, draft));
-  assert.throws(() => parseAssessment(response([matched, matched]), findings, draft));
-  assert.throws(() => parseAssessment(response([matched]), findings, draft));
-  assert.throws(() => parseAssessment(response([matched, { ...missed, coverage: 'excellent' }]), findings, draft));
+  assert.equal(parseMatch(JSON.stringify({ ...matched, cause: false }), 1, draft).coverage, 'partial');
+  assert.throws(() => parseMatch(JSON.stringify({ ...matched, evidenceId: 'R9' }), 1, draft));
+  assert.throws(() => parseMatch(JSON.stringify({ ...matched, impact: 'yes' }), 1, draft));
   assert.deepEqual(coverageSummary(['found', 'partial']), { found: 1, partial: 1, missed: 0, percent: 75 });
 });
