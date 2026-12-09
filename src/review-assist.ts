@@ -115,22 +115,29 @@ function reviewEvidence(draft: Draft) {
   ).map((entry, index) => ({ id: 'R' + (index + 1), ...entry }));
 }
 
-export function assessmentRequest(finding: Finding, language: Language, draft: Draft, submitted?: SourceFiles) {
-  const evidence = reviewEvidence(draft);
+function findingId(index: number) {
+  return 'F' + (index + 1);
+}
+
+export function assessmentSelectionRequest(
+  findings: Finding[], language: Language, draft: Draft, submitted: SourceFiles,
+) {
+  const candidates = findings.map((finding, index) => ({
+    id: findingId(index),
+    topic: finding.title,
+    failure: finding.impact,
+    requirement: finding.requirement,
+    location: locateFinding(finding.location[language], submitted),
+  }));
   const prompt = [
-    '受講者がレビュー本文に明示した内容を、照合基準の1件と比べます。',
-    '基準と同じ問題への具体的な指摘がある場合だけ、根拠の文の番号を evidenceId に入れます。単語が共通するだけなら none です。基準にしかない文は根拠にできません。',
-    'cause は見本と同じ欠陥を具体的に指摘していれば true です。該当するコード行に、その欠陥が起きる条件と誤った結果を書いていれば、要件の言い直しや修正案も必要という意味ではありません。行番号だけでは true にしません。',
-    'impact は具体的な入力に対する誤った結果や、利用者への不利益が本文に書かれている場合だけ true です。原因だけから影響を推測しません。',
-    'fix は何をどう変えるかの提案が本文にあれば true です。見本と同じ言い方は不要です。',
-    '3項目を独立に確認し、本文だけで判断できないものは false にします。',
-    '例：基準が「遅延時に再試行がない」で、本文が「表示順が逆」のみなら、evidenceId は none、他の3項目はすべて false です。',
-    '照合基準：' + JSON.stringify({
-      title: finding.title, location: locateFinding(finding.location[language], submitted),
-      cause: finding.requirement, impact: finding.impact, fix: finding.fix,
-    }),
-    'レビュー本文：' + JSON.stringify(evidence),
-    'JSON {evidenceId, cause, impact, fix} を返してください。',
+    'コードレビューのコメントを、候補の不具合と照合します。',
+    'コメントそのものが具体的に指摘する不具合のIDだけを matches に入れてください。似た言葉や同じファイルだけでは一致しません。候補の説明をコメントに補ってはいけません。',
+    '条件と誤った結果が同じなら、口語・言い換えや、原因・対処を書いていないコメントでも候補に含めます。条件や結果が別なら含めません。',
+    '候補を一つずつ確認してください。複数の独立した不具合を指摘している場合は、一文の中にまとまっていても当てはまるIDをすべて返します。',
+    '例：「空の画面がちらつく」だけを指摘していれば、「保存失敗が成功と表示される」は含めません。両方を指摘していれば両方を含め、どの候補も指摘していなければ matches は空です。',
+    '候補：' + JSON.stringify(candidates),
+    'コメント：' + JSON.stringify(reviewEvidence(draft)),
+    '出力は JSON {matches} だけです。',
   ].join('\n');
 
   return {
@@ -138,12 +145,62 @@ export function assessmentRequest(finding: Finding, language: Language, draft: D
     schema: {
       type: 'object',
       properties: {
+        matches: {
+          type: 'array',
+          items: { type: 'string', enum: candidates.map(({ id }) => id) },
+          maxItems: candidates.length,
+        },
+      },
+      required: ['matches'],
+      additionalProperties: false,
+    },
+  };
+}
+
+export function parseAssessmentSelection(response: string, count: number): Set<number> {
+  const { matches } = readObject(JSON.parse(response));
+  if (!Array.isArray(matches)) throw new Error('Invalid assessment selection');
+  const candidates = new Map(Array.from({ length: count }, (_, index) => [findingId(index), index + 1]));
+  const selected = new Set<number>();
+  for (const match of matches) {
+    const id = candidates.get(match);
+    if (id === undefined) throw new Error('Invalid assessment finding');
+    selected.add(id);
+  }
+  return selected;
+}
+
+export function assessmentRequest(finding: Finding, language: Language, draft: Draft, submitted?: SourceFiles) {
+  const evidence = reviewEvidence(draft);
+  const prompt = [
+    '受講者のレビューが、模範指摘と同じ不具合を述べているか判定してください。',
+    'coverage の基準:',
+    '- found（一致）: 同じ不具合が起きる条件と誤った結果、または同じ実装ミスを具体的に指摘している。同じ意味の言い換えも含む。',
+    '- partial（一部一致）: 同じ不具合に触れているが、何がどう誤るかが曖昧。',
+    '- missed（記述なし）: 同じ不具合を述べていない。同じ用語や行番号があるだけでは該当しない。',
+    '例: 模範指摘が「保存に失敗しても完了と表示される」で、本文に「書き込みが落ちても成功扱い」とあれば found。「変数名を見直したい」だけなら missed。',
+    'found または partial の場合は、根拠になるレビュー本文の id を evidenceId に入れます。missed の場合は none を入れます。',
+    'coverage を先に判断し、cause（要件や原因の説明）、impact（具体的な影響）、fix（修正案）は別々に評価します。説明や修正案がなくても、同じ不具合の指摘なら found です。',
+    'レビュー本文：' + JSON.stringify(evidence),
+    '模範指摘：' + JSON.stringify({
+      title: finding.title, location: locateFinding(finding.location[language], submitted),
+      cause: finding.requirement, impact: finding.impact, fix: finding.fix,
+    }),
+    'JSON {coverage, evidenceId, cause, impact, fix} を返してください。',
+  ].join('\n');
+
+  return {
+    prompt,
+    schema: {
+      type: 'object',
+      properties: {
+        coverage: { type: 'string', enum: Object.keys(coverageLabels) },
         evidenceId: { type: 'string', enum: ['none', ...evidence.map(({ id }) => id)] },
         cause: { type: 'boolean' },
         impact: { type: 'boolean' },
         fix: { type: 'boolean' },
       },
-      required: ['evidenceId', 'cause', 'impact', 'fix'],
+      required: ['coverage', 'evidenceId', 'cause', 'impact', 'fix'],
       additionalProperties: false,
     },
   };
@@ -151,16 +208,23 @@ export function assessmentRequest(finding: Finding, language: Language, draft: D
 
 const criteria = Object.keys(criterionLabels) as Criterion[];
 
+export function missedMatch(id: number): Match {
+  return { id, coverage: 'missed', evidence: '', missing: criteria };
+}
+
 export function parseMatch(response: string, id: number, draft: Draft): Match {
   const result = readObject(JSON.parse(response));
-  if (criteria.some((criterion) => typeof result[criterion] !== 'boolean')) throw new Error('Invalid assessment result');
-  if (result.evidenceId === 'none') return { id, coverage: 'missed', evidence: '', missing: criteria };
+  const { coverage, evidenceId } = result;
+  if (!hasKey(coverageLabels, coverage) || criteria.some((criterion) => typeof result[criterion] !== 'boolean')) {
+    throw new Error('Invalid assessment result');
+  }
+  if (evidenceId === 'none' || coverage === 'missed') return missedMatch(id);
 
-  const evidence = reviewEvidence(draft).find((entry) => entry.id === result.evidenceId);
+  const evidence = reviewEvidence(draft).find((entry) => entry.id === evidenceId);
   if (!evidence) throw new Error('Invalid assessment evidence');
   return {
     id,
-    coverage: result.cause ? 'found' : 'partial',
+    coverage,
     evidence: evidence.text,
     missing: criteria.filter((criterion) => !result[criterion]),
   };

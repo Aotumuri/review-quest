@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import type { Draft } from './draft.ts';
 import { loadAnswer, type Exercise, type Finding, type Language, type SourceFiles } from './exercises.ts';
 import {
-  assessmentContext, assessmentRequest, coverageLabels, coverageSummary, criterionLabels, hintQuestions,
-  hintRequest, parseHint, parseMatch, reviewText, type Coverage, type Hint, type Match,
+  assessmentContext, assessmentRequest, assessmentSelectionRequest, coverageLabels, coverageSummary, criterionLabels, hintQuestions,
+  hintRequest, missedMatch, parseAssessmentSelection, parseHint, parseMatch, reviewText, type Coverage, type Hint, type Match,
 } from './review-assist.ts';
 import { promptModel, type AiTask, type DeviceAI } from './use-on-device-ai.ts';
 
@@ -87,10 +87,23 @@ export function ReviewAssessment({ exercise, language, draft, ai, submitted }: R
     const snapshot = draft;
     void ai.start('assessment', async (session, signal) => {
       const findings = await loadAnswer(exercise.id);
+      signal.throwIfAborted();
+      const selector = await session.clone({ signal });
+      let selected: Set<number>;
+      try {
+        const output = await promptModel(selector, assessmentSelectionRequest(findings, language, snapshot, submitted), signal);
+        selected = parseAssessmentSelection(output, findings.length);
+      } finally {
+        selector.destroy();
+      }
       const matches: Match[] = [];
       for (const [index, finding] of findings.entries()) {
         signal.throwIfAborted();
         const findingId = index + 1;
+        if (!selected.has(findingId)) {
+          matches.push(missedMatch(findingId));
+          continue;
+        }
         const comparison = await session.clone({ signal });
         try {
           const output = await promptModel(comparison, assessmentRequest(finding, language, snapshot, submitted), signal);
