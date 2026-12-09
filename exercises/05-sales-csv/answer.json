@@ -1,0 +1,16 @@
+[
+  {
+    "title": "返金行を純売上から差し引く",
+    "priority": "高",
+    "location": {
+      "python": "sales_totals.py#totals[row.shop]"
+    },
+    "requirement": "返金行の金額は正の値で渡されるが、純売上への寄与は負。",
+    "impact": "返金を加算するため、報告の店舗では純売上を400円過大に表示する。",
+    "fix": "集計で取引区分ごとの符号を適用する。",
+    "cases": [
+      "refund-day",
+      "refund-only"
+    ]
+  }
+]

@@ -1,0 +1,31 @@
+{
+  "id": "05-sales-csv",
+  "title": "売上CSVの集計が画面と合わない",
+  "summary": "経理担当者から届いた集計差の報告を調べる。",
+  "difficulty": "beginner",
+  "format": "report",
+  "languages": [
+    "python"
+  ],
+  "sections": [
+    {
+      "title": "利用者からの報告",
+      "paragraphs": [
+        "北店で800円の売上と200円の返金があった日、管理画面は600円ですが、CSVの集計ツールでは1,000円になります。返金がなかった日は一致しています。"
+      ]
+    },
+    {
+      "title": "参照できる仕様",
+      "paragraphs": [
+        "CSVの列は shop、kind、amount です。kind は sale または refund で、amount はどちらも正の整数円です。",
+        "管理画面と集計ツールは、店舗ごとの純売上を売上額の合計から返金額の合計を引いて表示します。入力CSVは上流で検証済みです。"
+      ]
+    },
+    {
+      "title": "報告時の入力例",
+      "paragraphs": [
+        "shop,kind,amount\nnorth,sale,800\nnorth,refund,200"
+      ]
+    }
+  ]
+}
