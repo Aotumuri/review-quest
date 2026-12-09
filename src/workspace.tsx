@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { codeThemes, type CodeTheme } from './code-theme.ts';
 import { locateFinding } from './finding-location.ts';
 import { CodePanel } from './code-panel.tsx';
-import { matchesComment, readDraft, updateComment, type Draft, type LineComment } from './draft.ts';
+import { nearbyComments } from './answer-comparison.ts';
+import { commentKey, matchesComment, readDraft, updateComment, type Draft, type LineComment } from './draft.ts';
 import {
   difficulties, exerciseHref, exercises, formats, languages, loadAnswer, loadChecks, loadSources,
   type Exercise, type Finding, type Language, type SourceFiles,
 } from './exercises.ts';
 import { draftKey, loadProgress, nextExercise, saveReviewed, storedResumeLanguage, storedStatus } from './progress.ts';
-import { CommentEditor, ReviewDraft, type CommentEditorState } from './review-draft.tsx';
+import { anchorLabel, CommentEditor, ReviewDraft, type CommentEditorState } from './review-draft.tsx';
+import type { Coverage } from './review-assist.ts';
 import { ReviewAssessment, ReviewHint } from './review-assist-panel.tsx';
 import { useOnDeviceAI } from './use-on-device-ai.ts';
 
@@ -152,6 +154,7 @@ export function Workspace({ exercise, language, theme, onTheme }: {
       </div>
       <div id="answer">
         {answerOpen && sources && <Answer exercise={exercise} language={language} submitted={sources.submitted} theme={theme}
+          draft={saved.draft}
           onLoaded={() => {
             saveReviewed(exercise.id);
             setReviewed(true);
@@ -182,13 +185,15 @@ function findingLocation(location: string, submitted: SourceFiles) {
   return line === undefined ? file : file + ' ・ ' + line + ' 行';
 }
 
-function Answer({ exercise, language, submitted, theme, onLoaded }: {
+function Answer({ exercise, language, submitted, theme, draft, onLoaded }: {
   exercise: Exercise;
   language: Language;
   submitted: SourceFiles;
   theme: CodeTheme;
+  draft: Draft;
   onLoaded: () => void;
 }) {
+  const [marks, setMarks] = useState<Record<string, Coverage>>({});
   const [answer, setAnswer] = useState<{ findings: Finding[]; fixed: SourceFiles; checks: SourceFiles }>();
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -208,18 +213,42 @@ function Answer({ exercise, language, submitted, theme, onLoaded }: {
   return (
     <section className="answer" aria-label="模範レビューと修正版">
       <h2>模範レビュー</h2>
+      <p className="muted">各指摘の下に、同じ箇所の近くに書いたあなたのコメントを並べています。見比べて、見つけられたかを選んでください。</p>
+      <MarkSummary findings={answer.findings} marks={marks} />
       <ul className="findings">
-        {answer.findings.map((finding) => (
-          <li key={finding.title}>
-            <p className="anchor-label">{findingLocation(finding.location[language], submitted)}</p>
-            <h3><span className="priority">優先度 {finding.priority}</span> {finding.title}</h3>
-            <dl>
-              <dt>要件・根拠</dt><dd>{finding.requirement}</dd>
-              <dt>影響</dt><dd>{finding.impact}</dd>
-              <dt>修正方針</dt><dd>{finding.fix}</dd>
-            </dl>
-          </li>
-        ))}
+        {answer.findings.map((finding) => {
+          const mine = nearbyComments(finding, language, draft, submitted);
+          const mark = marks[finding.title];
+          return (
+            <li key={finding.title}>
+              <p className="anchor-label">{findingLocation(finding.location[language], submitted)}</p>
+              <h3><span className="priority">優先度 {finding.priority}</span> {finding.title}</h3>
+              <dl>
+                <dt>要件・根拠</dt><dd>{finding.requirement}</dd>
+                <dt>影響</dt><dd>{finding.impact}</dd>
+                <dt>修正方針</dt><dd>{finding.fix}</dd>
+              </dl>
+              <div className={'my-comments' + (mine.length ? '' : ' empty')}>
+                <h4>この箇所へのあなたのコメント</h4>
+                {mine.length
+                  ? <ul>{mine.map((comment) => (
+                      <li key={commentKey(comment)}><span className="anchor-label">{anchorLabel(comment)}</span><p>{comment.text}</p></li>
+                    ))}</ul>
+                  : <p className="muted">近くの行にコメントはありません。総評で触れていれば、その内容で判断してください。</p>}
+              </div>
+              <fieldset className="finding-mark">
+                <legend>この指摘を見つけられた？</legend>
+                {Object.entries(markLabels).map(([value, label]) => (
+                  <label key={value} className={mark === value ? 'checked' : undefined}>
+                    <input type="radio" name={'mark-' + finding.title} value={value} checked={mark === value}
+                      onChange={() => setMarks({ ...marks, [finding.title]: value as Coverage })} />
+                    {label}
+                  </label>
+                ))}
+              </fieldset>
+            </li>
+          );
+        })}
       </ul>
       <h2>修正版</h2>
       <CodePanel files={answer.fixed} before={submitted} label="修正版のコード" theme={theme} />
@@ -229,6 +258,23 @@ function Answer({ exercise, language, submitted, theme, onLoaded }: {
       </details>
       <NextExercise current={exercise.id} />
     </section>
+  );
+}
+
+const markLabels: Record<Coverage, string> = {
+  found: '見つけた',
+  partial: '一部だけ',
+  missed: '見落とした',
+};
+
+function MarkSummary({ findings, marks }: { findings: Finding[]; marks: Record<string, Coverage> }) {
+  const marked = findings.map(({ title }) => marks[title]).filter((mark): mark is Coverage => Boolean(mark));
+  const count = (kind: Coverage) => marked.filter((mark) => mark === kind).length;
+  return (
+    <p className="mark-summary" role="status">
+      模範指摘 {findings.length} 件のうち、<strong>見つけた {count('found')} 件</strong>・一部だけ {count('partial')} 件・見落とした {count('missed')} 件
+      {marked.length < findings.length && <span className="muted">（未選択 {findings.length - marked.length} 件）</span>}
+    </p>
   );
 }
 
