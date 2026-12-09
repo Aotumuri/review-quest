@@ -8,6 +8,8 @@ import {
   type Exercise, type Finding, type Language, type SourceFiles,
 } from './exercises.ts';
 import { CommentEditor, ReviewDraft } from './review-draft.tsx';
+import { ReviewAssessment, ReviewHint } from './review-assist-panel.tsx';
+import { useOnDeviceAI } from './use-on-device-ai.ts';
 
 interface SourceState {
   before?: SourceFiles;
@@ -26,6 +28,7 @@ export function Workspace({ exercise, language, theme, onTheme }: {
   const [sources, setSources] = useState<SourceState>();
   const [sourceError, setSourceError] = useState(false);
   const [answerOpen, setAnswerOpen] = useState(false);
+  const ai = useOnDeviceAI();
 
   useEffect(() => {
     let current = true;
@@ -71,6 +74,7 @@ export function Workspace({ exercise, language, theme, onTheme }: {
           </div>
         ))}
       </section>
+      {sources && <ReviewHint exercise={exercise} sources={sources.submitted} ai={ai} />}
       <div className="code-heading">
         <h2>レビュー対象のコード</h2>
         <label className="theme-picker">コードの配色
@@ -91,6 +95,7 @@ export function Workspace({ exercise, language, theme, onTheme }: {
         save(updateComment(saved.draft, comment));
         setEditor(undefined);
       }} />}
+      <ReviewAssessment exercise={exercise} language={language} draft={saved.draft} ai={ai} />
       <div className="answer-toggle">
         <button type="button" className="primary" aria-expanded={answerOpen} aria-controls="answer"
           onClick={() => setAnswerOpen(!answerOpen)}>{answerOpen ? '答え合わせを閉じる' : '答え合わせ'}</button>

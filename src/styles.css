@@ -266,3 +266,20 @@ dialog::backdrop { background: #171b2599; }
   .filter-bar { gap: .45rem; }
   .filter-bar select { min-width: 6.1rem; }
 }
+
+.review-hint { margin-top: .65rem; }
+.review-assessment { margin-top: 1.2rem; padding-top: .85rem; border-top: 1px solid var(--line); }
+.review-assessment > p, .review-assessment > .button-row { margin-top: .4rem; }
+.coach-status { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; color: var(--text-muted); font-size: .88rem; }
+.coach-status:empty { display: none; }
+.coach-status progress { width: 7rem; }
+.coach-content { margin-top: .55rem; padding: .65rem .8rem; border: 1px solid var(--line); border-radius: 5px; }
+.coach-content > h3 + p, .assessment-findings p { margin-top: .2rem; }
+.assessment-findings small { color: var(--text-muted); font-size: .84rem; font-weight: 500; }
+.assessment-evidence { color: var(--text-muted); overflow-wrap: anywhere; }
+.coverage-summary { overflow-wrap: anywhere; }
+.coverage-summary strong { font-size: 1.2rem; }
+.self-mark { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; font-size: .88rem; }
+.assessment-copy { margin-top: .65rem; }
+.assessment-copy summary { cursor: pointer; font-weight: 650; }
+.assessment-copy p, .assessment-copy button { margin-top: .3rem; }
