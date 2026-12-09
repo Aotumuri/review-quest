@@ -46,19 +46,26 @@ export function Workspace({ exercise, language, theme, onTheme }: {
     setEditor({ original: comment, value: comment, place });
   }
 
-  function saveEditor(text = editor?.value.text ?? '') {
-    if (!editor) return;
+  function saveEditor() {
+    if (!editor?.value.text.trim()) return;
+    const { text } = editor.value;
     const withoutOriginal = editor.original ? updateComment(saved.draft, { ...editor.original, text: '' }) : saved.draft;
-    // A new comment on exactly the same lines as another one is added to it instead of replacing it.
-    const other = text.trim() && withoutOriginal.comments.find((comment) => matchesComment(comment, editor.value));
+    // A comment saved on exactly the same lines as another one is added to it instead of replacing it.
+    const other = withoutOriginal.comments.find((comment) => matchesComment(comment, editor.value));
     save(updateComment(withoutOriginal, { ...editor.value, text: other ? other.text + '\n\n' + text : text }));
+    setEditor(undefined);
+  }
+
+  function deleteEditing() {
+    // Only the comment that was opened is removed, even if its range was changed to match another comment.
+    if (editor?.original) save(updateComment(saved.draft, { ...editor.original, text: '' }));
     setEditor(undefined);
   }
 
   const editorView = editor && (
     <CommentEditor target={editor.value} close={() => setEditor(undefined)} save={() => saveEditor()}
       onText={(text) => setEditor({ ...editor, value: { ...editor.value, text } })}
-      remove={editor.original ? () => saveEditor('') : undefined} />
+      remove={editor.original ? deleteEditing : undefined} />
   );
 
   function save(draft: Draft) {
