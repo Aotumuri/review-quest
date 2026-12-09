@@ -12,6 +12,11 @@
     "noEmit": true,
     "types": ["vite/client"]
   },
-  "include": ["src"],
+  "include": [
+    "src",
+    "exercises/*/typescript/before/**/*.ts",
+    "exercises/*/typescript/submitted/**/*.ts",
+    "exercises/*/typescript/fixed/**/*.ts"
+  ],
   "exclude": ["src/*.test.ts"]
 }
