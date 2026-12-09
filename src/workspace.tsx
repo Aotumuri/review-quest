@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { codeThemes, type CodeTheme } from './code-theme.ts';
 import { locateFinding } from './finding-location.ts';
 import { CodePanel } from './code-panel.tsx';
@@ -30,6 +30,10 @@ export function Workspace({ exercise, language, theme, onTheme }: {
   const [sourceError, setSourceError] = useState(false);
   const [answerOpen, setAnswerOpen] = useState(false);
   const [reviewed, setReviewed] = useState(() => Boolean(loadProgress()[exercise.id]));
+  const [confirming, setConfirming] = useState(false);
+  const confirmReturn = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (confirming) confirmReturn.current?.focus(); }, [confirming]);
+  const hasReview = saved.draft.comments.length > 0 || saved.draft.summary.trim() !== '';
   const ai = useOnDeviceAI();
 
   useEffect(() => {
@@ -132,8 +136,19 @@ export function Workspace({ exercise, language, theme, onTheme }: {
         onDelete={(comment) => save(updateComment(saved.draft, { ...comment, text: '' }))} />
       <ReviewAssessment exercise={exercise} language={language} draft={saved.draft} ai={ai} submitted={sources?.submitted} />
       <div className="answer-toggle">
-        <button type="button" className="primary" aria-expanded={answerOpen} aria-controls="answer"
-          onClick={() => setAnswerOpen(!answerOpen)}>{answerOpen ? '答え合わせを閉じる' : '答え合わせ'}</button>
+        {confirming
+          ? <div className="answer-confirm" role="group" aria-labelledby="answer-confirm-text">
+              <p id="answer-confirm-text">まだ行コメントも総評も書いていません。先に答えを見ると、自分で見つける練習になりにくくなります。答えを見ますか？</p>
+              <div className="button-row">
+                <button type="button" ref={confirmReturn} onClick={() => setConfirming(false)}>レビューに戻る</button>
+                <button type="button" onClick={() => { setConfirming(false); setAnswerOpen(true); }}>答えを見る</button>
+              </div>
+            </div>
+          : <button type="button" className="primary" aria-expanded={answerOpen} aria-controls="answer"
+              onClick={() => {
+                if (!answerOpen && !hasReview && !reviewed) setConfirming(true);
+                else setAnswerOpen(!answerOpen);
+              }}>{answerOpen ? '答え合わせを閉じる' : '答え合わせ'}</button>}
       </div>
       <div id="answer">
         {answerOpen && sources && <Answer exercise={exercise} language={language} submitted={sources.submitted} theme={theme}

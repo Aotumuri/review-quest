@@ -404,3 +404,5 @@ textarea { display: block; width: 100%; margin-top: .32rem; padding: .5rem .6rem
 .next-step { margin-top: 1.6rem; padding: .9rem 1rem; border: 1px solid #b6c7e5; border-radius: 6px; background: var(--accent-bg); }
 .next-step p { margin: 0 0 .6rem; }
 .next-step .muted { margin-left: .3rem; }
+.answer-confirm { max-width: 42rem; padding: .8rem 1rem; border: 1px solid #e0c27a; border-radius: 6px; background: #fdf7e7; }
+.answer-confirm p { margin: 0 0 .6rem; }
