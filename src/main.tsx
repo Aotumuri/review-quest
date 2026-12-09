@@ -36,9 +36,9 @@ function App() {
       <header className="site-header">
         <div className="shell header-inner">
           <a className="brand" href="#/" aria-label="Review Quest 問題一覧">
-            <span className="brand-mark" aria-hidden="true">{'{ }'}</span> Review Quest
+            Review Quest
           </a>
-          <a href="#/" className="header-link">問題一覧</a>
+          {!isHome && <a href="#/" className="header-link">問題一覧</a>}
         </div>
       </header>
       <main className="shell main">

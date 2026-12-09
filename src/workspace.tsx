@@ -49,17 +49,18 @@ export function Workspace({ exercise, language, theme, onTheme }: {
   return (
     <>
       <div className="exercise-header">
-        <p className="card-meta">
-          <span className={'difficulty ' + exercise.difficulty}>{difficulties[exercise.difficulty]}</span>
-          <span>{formats[exercise.format]}</span>
-        </p>
         <h1>{exercise.title}</h1>
-        <div className="language-picker" aria-label="言語">
-          {exercise.languages.map((variant) => (
-            <a key={variant} aria-current={variant === language ? 'true' : undefined} href={exerciseHref(exercise.id, variant)}>
-              {languages[variant]}
-            </a>
-          ))}
+        <div className="exercise-meta">
+          <p>{formats[exercise.format]}<span className="meta-divider">・</span>{difficulties[exercise.difficulty]}</p>
+          <div className="language-picker" aria-label="言語">
+            {exercise.languages.length === 1
+              ? <span className="single-language">{languages[language]}</span>
+              : exercise.languages.map((variant) => (
+                <a key={variant} aria-current={variant === language ? 'true' : undefined} href={exerciseHref(exercise.id, variant)}>
+                  {languages[variant]}
+                </a>
+              ))}
+          </div>
         </div>
       </div>
       <section className="brief" aria-label="課題文">

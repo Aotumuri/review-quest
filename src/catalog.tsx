@@ -18,10 +18,7 @@ export function Catalog() {
 
   return (
     <>
-      <div className="catalog-intro">
-        <h1>コードレビューを練習する</h1>
-        <p>要件や変更差分、利用者からの報告をもとにコードを読み、指摘を書いて答え合わせできます。</p>
-      </div>
+      <h1>問題一覧</h1>
       <div className="filter-bar">
         {options.map((option) => (
           <label key={option.label}>{option.label}
@@ -33,25 +30,32 @@ export function Catalog() {
         ))}
         <span className="result-count" role="status">{result.length} 件</span>
       </div>
-      <ul className="exercise-list" aria-label="問題">
-        {result.map((item) => {
-          const variant = item.languages.find((entry) => entry === language) ?? item.languages[0];
-          return (
-            <li key={item.id}>
-              <a className="exercise-card" href={exerciseHref(item.id, variant)}>
-                <span className="card-meta">
-                  <span className={'difficulty ' + item.difficulty}>{difficulties[item.difficulty]}</span>
-                  <span>{formats[item.format]}</span>
-                </span>
-                <h2>{item.title}</h2>
-                <p>{item.summary}</p>
-                <span className="card-languages">{item.languages.map((entry) => languages[entry]).join(' / ')}</span>
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-      {result.length === 0 && <p>条件に合う問題がありません。</p>}
+      {result.length > 0 && (
+        <div className="catalog-list">
+          <div className="catalog-columns" aria-hidden="true">
+            <span>問題</span><span>言語</span><span>出題形式</span><span>難易度</span>
+          </div>
+          <ul className="exercise-list" aria-label="問題">
+            {result.map((item) => {
+              const variant = item.languages.find((entry) => entry === language) ?? item.languages[0];
+              return (
+                <li key={item.id}>
+                  <a className="exercise-row" href={exerciseHref(item.id, variant)}>
+                    <div className="row-topic">
+                      <h2>{item.title}</h2>
+                      <p>{item.summary}</p>
+                    </div>
+                    <span className="row-language">{item.languages.map((entry) => languages[entry]).join(' / ')}</span>
+                    <span className="row-format">{formats[item.format]}</span>
+                    <span className="row-difficulty">{difficulties[item.difficulty]}</span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+      {result.length === 0 && <p className="empty-results">条件に合う問題がありません。</p>}
     </>
   );
 }
