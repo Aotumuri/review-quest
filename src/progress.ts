@@ -39,16 +39,25 @@ export function markReviewed(progress: Progress, id: string, now: Date): Progres
   return { ...progress, [id]: { reviewedAt: now.toISOString() } };
 }
 
+function hasDraft(id: string, language: Language, read: (key: string) => string | null) {
+  const { draft } = readDraft(() => read(draftKey(id, language)));
+  return draft.summary.trim() !== '' || draft.comments.length > 0;
+}
+
+export function resumeLanguage(
+  exercise: { id: string; languages: Language[] },
+  read: (key: string) => string | null,
+): Language {
+  return exercise.languages.find((language) => hasDraft(exercise.id, language, read)) ?? exercise.languages[0];
+}
+
 export function exerciseStatus(
   exercise: { id: string; languages: Language[] },
   progress: Progress,
   read: (key: string) => string | null,
 ): ProgressStatus {
   if (progress[exercise.id]) return 'reviewed';
-  const drafting = exercise.languages.some((language) => {
-    const { draft } = readDraft(() => read(draftKey(exercise.id, language)));
-    return draft.summary.trim() !== '' || draft.comments.length > 0;
-  });
+  const drafting = exercise.languages.some((language) => hasDraft(exercise.id, language, read));
   return drafting ? 'drafting' : 'new';
 }
 
@@ -64,14 +73,20 @@ export function saveReviewed(id: string): void {
   }
 }
 
+function readStorage(key: string) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 export function storedStatus(exercise: { id: string; languages: Language[] }): ProgressStatus {
-  return exerciseStatus(exercise, loadProgress(), (key) => {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  });
+  return exerciseStatus(exercise, loadProgress(), readStorage);
+}
+
+export function storedResumeLanguage(exercise: { id: string; languages: Language[] }): Language {
+  return resumeLanguage(exercise, readStorage);
 }
 
 export function nextExercise<T extends { id: string }>(items: T[], statuses: Map<string, ProgressStatus>): T | undefined {

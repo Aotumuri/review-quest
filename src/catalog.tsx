@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { difficulties, exerciseHref, exercises, formats, languages } from './exercises.ts';
-import { nextExercise, progressLabels, storedStatus, type ProgressStatus } from './progress.ts';
+import { nextExercise, progressLabels, storedResumeLanguage, storedStatus, type ProgressStatus } from './progress.ts';
 
 const welcomeKey = 'review-quest:v1:welcome-dismissed';
 
@@ -62,7 +62,7 @@ export function Catalog() {
           </div>
           <ul className="exercise-list" aria-label="問題">
             {result.map((item) => {
-              const variant = item.languages.find((entry) => entry === language) ?? item.languages[0];
+              const variant = item.languages.find((entry) => entry === language) ?? storedResumeLanguage(item);
               const state = statuses.get(item.id) ?? 'new';
               return (
                 <li key={item.id}>
@@ -104,7 +104,7 @@ function Welcome({ first, onDismiss }: { first?: (typeof exercises)[number]; onD
         <li><strong>答え合わせをする</strong><span>模範レビュー・修正版・検証テストと見比べて、見落としを確認します。</span></li>
       </ol>
       <div className="button-row">
-        {first && <a className="button primary" href={exerciseHref(first.id, first.languages[0])}>「{first.title}」から始める</a>}
+        {first && <a className="button primary" href={exerciseHref(first.id, storedResumeLanguage(first))}>「{first.title}」から始める</a>}
         <button type="button" onClick={onDismiss}>閉じて一覧を見る</button>
       </div>
     </section>
@@ -135,7 +135,7 @@ function ProgressSummary({ statuses, next, showNext }: {
         <progress max={exercises.length} value={reviewed} aria-label="答え合わせ済みの割合" />
         {showNext && next && (
           <p className="next-exercise">{statuses.get(next.id) === 'drafting' ? '続きから' : '次のおすすめ'}：
-            <a href={exerciseHref(next.id, next.languages[0])}>{next.title}</a></p>
+            <a href={exerciseHref(next.id, storedResumeLanguage(next))}>{next.title}</a></p>
         )}
         {showNext && !next && <p className="next-exercise">すべての問題を答え合わせしました。</p>}
       </div>

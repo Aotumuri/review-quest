@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Language } from './exercises.ts';
-import { draftKey, exerciseStatus, markReviewed, nextExercise, readProgress } from './progress.ts';
+import { draftKey, exerciseStatus, markReviewed, nextExercise, readProgress, resumeLanguage } from './progress.ts';
 
 const exercise: { id: string; languages: Language[] } = { id: '01-shipping-quote', languages: ['typescript', 'python'] };
 
@@ -32,4 +32,12 @@ test('recommends unfinished drafts first, then the next unreviewed exercise', ()
   assert.equal(nextExercise(items, new Map([['a', 'reviewed']])), items[1]);
   assert.equal(nextExercise(items, new Map([['a', 'reviewed'], ['c', 'drafting']])), items[2]);
   assert.equal(nextExercise(items, new Map(items.map((item) => [item.id, 'reviewed']))), undefined);
+});
+
+test('resumes the language that holds the saved draft', () => {
+  const store = new Map<string, string>();
+  const read = (key: string) => store.get(key) ?? null;
+  assert.equal(resumeLanguage(exercise, read), 'typescript');
+  store.set(draftKey(exercise.id, 'python'), JSON.stringify({ summary: '途中', comments: [] }));
+  assert.equal(resumeLanguage(exercise, read), 'python');
 });
