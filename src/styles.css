@@ -120,3 +120,6 @@ dialog::backdrop { background: #14292399; }
   select { min-width: 6rem; }
   .brief { padding: .85rem; }
 }
+
+.answer-checks { margin-top: 1rem; }
+.answer-checks summary { cursor: pointer; font-weight: 700; }

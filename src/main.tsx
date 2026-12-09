@@ -8,7 +8,10 @@ import './styles.css';
 function App() {
   const [hash, setHash] = useState(window.location.hash);
   useEffect(() => {
-    const routeChanged = () => setHash(window.location.hash);
+    const routeChanged = () => {
+      setHash(window.location.hash);
+      window.scrollTo(0, 0);
+    };
     window.addEventListener('hashchange', routeChanged);
     return () => window.removeEventListener('hashchange', routeChanged);
   }, []);

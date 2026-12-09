@@ -39,6 +39,10 @@ const briefs = import.meta.glob<Exercise>('../exercises/*/brief.json', {
   import: 'default',
 });
 const answers = import.meta.glob<Finding[]>('../exercises/*/answer.json', { import: 'default' });
+const checks = import.meta.glob<string>('../exercises/*/*/checks.{ts,py}', {
+  query: '?raw',
+  import: 'default',
+});
 const files = import.meta.glob<string>('../exercises/*/*/{before,submitted,fixed}/**/*.{ts,py}', {
   query: '?raw',
   import: 'default',
@@ -63,4 +67,10 @@ export async function loadSources(id: string, language: Language, snapshot: Snap
 
 export function loadAnswer(id: string): Promise<Finding[]> {
   return answers['../exercises/' + id + '/answer.json']();
+}
+
+export async function loadChecks(id: string, language: Language): Promise<SourceFiles> {
+  const file = language === 'typescript' ? 'checks.ts' : 'checks.py';
+  const loader = checks['../exercises/' + id + '/' + language + '/' + file];
+  return new Map([[file, await loader()]]);
 }

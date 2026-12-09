@@ -8,7 +8,7 @@ export interface CodeLine {
 }
 
 export function sourceLines(source: string): string[] {
-  return source.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n').filter((_, index) => source !== '' || index > 0);
+  return source ? source.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n') : [];
 }
 
 export function fullRows(source: string): CodeLine[] {

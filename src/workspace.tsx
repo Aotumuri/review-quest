@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import { sourceLines } from './code-lines.ts';
 import { CodePanel } from './code-panel.tsx';
 import { matchesComment, readDraft, updateComment, type Draft, type LineComment } from './draft.ts';
 import {
-  difficulties, exerciseHref, formats, languages, loadAnswer, loadSources,
+  difficulties, exerciseHref, formats, languages, loadAnswer, loadChecks, loadSources,
   type Exercise, type Finding, type Language, type SourceFiles,
 } from './exercises.ts';
 import { CommentEditor, ReviewDraft } from './review-draft.tsx';
@@ -87,17 +88,23 @@ export function Workspace({ exercise, language }: { exercise: Exercise; language
   );
 }
 
+function findingLocation(location: string, submitted: SourceFiles) {
+  const [file, symbol] = location.split('#');
+  const index = sourceLines(submitted.get(file) ?? '').findIndex((line) => line.includes(symbol));
+  return index >= 0 ? file + ' ・ ' + (index + 1) + ' 行' : file;
+}
+
 function Answer({ exercise, language, submitted }: {
   exercise: Exercise;
   language: Language;
   submitted: SourceFiles;
 }) {
-  const [answer, setAnswer] = useState<{ findings: Finding[]; fixed: SourceFiles }>();
+  const [answer, setAnswer] = useState<{ findings: Finding[]; fixed: SourceFiles; checks: SourceFiles }>();
   const [error, setError] = useState(false);
   useEffect(() => {
     let current = true;
-    Promise.all([loadAnswer(exercise.id), loadSources(exercise.id, language, 'fixed')]).then(
-      ([findings, fixed]) => { if (current) setAnswer({ findings, fixed }); },
+    Promise.all([loadAnswer(exercise.id), loadSources(exercise.id, language, 'fixed'), loadChecks(exercise.id, language)]).then(
+      ([findings, fixed, checks]) => { if (current) setAnswer({ findings, fixed, checks }); },
       () => { if (current) setError(true); },
     );
     return () => { current = false; };
@@ -110,7 +117,7 @@ function Answer({ exercise, language, submitted }: {
       <ul className="findings">
         {answer.findings.map((finding) => (
           <li key={finding.title}>
-            <p className="anchor-label">{finding.location[language]}</p>
+            <p className="anchor-label">{findingLocation(finding.location[language], submitted)}</p>
             <h3><span className="priority">優先度 {finding.priority}</span> {finding.title}</h3>
             <dl>
               <dt>要件・根拠</dt><dd>{finding.requirement}</dd>
@@ -122,6 +129,10 @@ function Answer({ exercise, language, submitted }: {
       </ul>
       <h2>修正版</h2>
       <CodePanel files={answer.fixed} before={submitted} label="修正版のコード" />
+      <details className="answer-checks">
+        <summary>検証テスト</summary>
+        <CodePanel files={answer.checks} label="検証テストのコード" />
+      </details>
     </section>
   );
 }
