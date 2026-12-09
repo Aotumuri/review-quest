@@ -1,4 +1,4 @@
-import type { Draft } from './draft.ts';
+import { coversLine, type Draft } from './draft.ts';
 import { locateFinding } from './finding-location.ts';
 import type { Exercise, Finding, Language, SourceFiles } from './exercises.ts';
 
@@ -78,10 +78,10 @@ export function parseHint(response: string, sources: SourceFiles): Hint {
 export function reviewText(draft: Draft) {
   return {
     summary: draft.summary.trim(),
-    comments: draft.comments.filter(({ text }) => text.trim()).map(({ file, side, line, text }) => ({
+    comments: draft.comments.filter(({ text }) => text.trim()).map(({ file, side, startLine, line, text }) => ({
       file,
       version: side === 'before' ? '変更前' : '提出版',
-      line,
+      line: startLine ? startLine + '〜' + line : String(line),
       text: text.trim(),
     })),
   };
@@ -128,7 +128,7 @@ export function acceptedLineMatch(
 
   const patterns = finding.acceptedCommentPatterns.map((pattern) => new RegExp(pattern, 'u'));
   for (const comment of draft.comments) {
-    if (comment.file !== target.file || comment.side !== 'submitted' || comment.line !== target.line) continue;
+    if (!coversLine(comment, target.file, 'submitted', target.line)) continue;
     const text = comment.text.trim();
     const normalized = text.normalize('NFKC').replace(/\s/g, '');
     if (normalized.length <= 300 && patterns.some((pattern) => pattern.test(normalized))) {

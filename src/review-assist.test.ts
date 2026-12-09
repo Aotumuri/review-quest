@@ -18,7 +18,10 @@ const findings: Finding[] = [{
 }];
 const draft: Draft = {
   summary: '確定時に空文字が置き換わる。',
-  comments: [{ file: 'order.ts', side: 'before', line: 6, text: '空文字は未指定と同じ扱いになっています。' }],
+  comments: [
+    { file: 'order.ts', side: 'before', line: 6, text: '空文字は未指定と同じ扱いになっています。' },
+    { file: 'order.ts', side: 'submitted', startLine: 8, line: 10, text: '確定処理でも同じ置き換えが起きます。' },
+  ],
 };
 
 test('hints only accept a reviewed file and one of the prewritten questions', () => {
@@ -35,6 +38,7 @@ test('hints only accept a reviewed file and one of the prewritten questions', ()
 test('scores aligned findings, preserves before-line context, and checks supporting references', () => {
   const request = assessmentRequest(findings[0], 'typescript', draft);
   assert.match(request.prompt, /order\.ts 変更前 6行/);
+  assert.match(request.prompt, /order\.ts 提出版 8〜10行/);
   assert.match(request.prompt, /空欄の扱い/);
   assert.doesNotMatch(request.prompt, /合計値/);
 
@@ -80,6 +84,10 @@ test('identifies the reported missing remote surcharge while requiring an actual
     { ...comment, text: '地域加算は仕様どおりです。' },
     { ...comment, text: '送料が0の時に遠方でも追加料金が0になるわけではない。' },
   ];
+  assert.equal(acceptedLineMatch(remote, 2, 'typescript', {
+    summary: '', comments: [{ ...comment, startLine: 4, line: 7 }],
+  }, submitted)?.coverage, 'found', 'a range that covers the line counts');
+  unconfirmed.push({ ...comment, startLine: 3, line: 5 });
   for (const candidate of unconfirmed) {
     assert.equal(acceptedLineMatch(remote, 2, 'typescript', { summary: '', comments: [candidate] }, submitted), undefined);
   }

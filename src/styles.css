@@ -319,10 +319,27 @@ textarea { display: block; width: 100%; margin-top: .32rem; padding: .5rem .6rem
 .saved-comments li, .findings li { border-bottom: 1px solid var(--line); padding: .65rem 0; overflow-wrap: anywhere; }
 .saved-comments li p { margin: .25rem 0 .45rem; white-space: pre-wrap; }
 .saved-comments button { font-size: .85rem; }
-dialog { max-width: 34rem; width: calc(100% - 2rem); padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); }
-dialog::backdrop { background: #171b2599; }
-.comment-form .anchor-label { margin: .35rem 0 .65rem; overflow-wrap: anywhere; }
-.comment-form .button-row { margin-top: .7rem; }
+.comment-form .anchor-label { display: block; overflow-wrap: anywhere; }
+.comment-form .button-row { align-items: center; margin-top: .55rem; }
+.shortcut-hint { font-size: .8rem; }
+.code-table tr.selected td { background-image: linear-gradient(#e3b3412e, #e3b3412e); }
+.code-table .editor-row td { padding: 0; }
+.code-table.selecting { user-select: none; }
+.code-table .comment-cell.commented { box-shadow: inset 2px 0 var(--code-gutter); }
+.inline-editor {
+  position: sticky;
+  left: 0;
+  width: min(42rem, 100%);
+  max-width: calc(100vw - 3rem);
+  margin: .4rem .5rem .6rem 2.2rem;
+  padding: .65rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 1rem/1.6 system-ui, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+  white-space: normal;
+}
 .answer-toggle { margin-top: .8rem; }
 .answer h3 { margin-top: .16rem; }
 .answer .code-panel { margin-top: .55rem; }

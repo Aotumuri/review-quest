@@ -8,7 +8,7 @@ import {
   type Exercise, type Finding, type Language, type SourceFiles,
 } from './exercises.ts';
 import { draftKey, loadProgress, saveReviewed } from './progress.ts';
-import { CommentEditor, ReviewDraft } from './review-draft.tsx';
+import { CommentEditor, ReviewDraft, type CommentEditorState } from './review-draft.tsx';
 import { ReviewAssessment, ReviewHint } from './review-assist-panel.tsx';
 import { useOnDeviceAI } from './use-on-device-ai.ts';
 
@@ -25,7 +25,7 @@ export function Workspace({ exercise, language, theme, onTheme }: {
 }) {
   const storageKey = draftKey(exercise.id, language);
   const [saved, setSaved] = useState(() => readDraft(() => localStorage.getItem(storageKey)));
-  const [editor, setEditor] = useState<LineComment>();
+  const [editor, setEditor] = useState<CommentEditorState>();
   const [sources, setSources] = useState<SourceState>();
   const [sourceError, setSourceError] = useState(false);
   const [answerOpen, setAnswerOpen] = useState(false);
@@ -41,6 +41,32 @@ export function Workspace({ exercise, language, theme, onTheme }: {
     );
     return () => { current = false; };
   }, [exercise, language]);
+
+  function openComment(comment: LineComment, place: CommentEditorState['place']) {
+    setEditor({ original: comment, value: comment, place });
+  }
+
+  function saveEditor() {
+    if (!editor?.value.text.trim()) return;
+    const { text } = editor.value;
+    const withoutOriginal = editor.original ? updateComment(saved.draft, { ...editor.original, text: '' }) : saved.draft;
+    // A comment saved on exactly the same lines as another one is added to it instead of replacing it.
+    const other = withoutOriginal.comments.find((comment) => matchesComment(comment, editor.value));
+    save(updateComment(withoutOriginal, { ...editor.value, text: other ? other.text + '\n\n' + text : text }));
+    setEditor(undefined);
+  }
+
+  function deleteEditing() {
+    // Only the comment that was opened is removed, even if its range was changed to match another comment.
+    if (editor?.original) save(updateComment(saved.draft, { ...editor.original, text: '' }));
+    setEditor(undefined);
+  }
+
+  const editorView = editor && (
+    <CommentEditor target={editor.value} close={() => setEditor(undefined)} save={() => saveEditor()}
+      onText={(text) => setEditor({ ...editor, value: { ...editor.value, text } })}
+      remove={editor.original ? deleteEditing : undefined} />
+  );
 
   function save(draft: Draft) {
     try {
@@ -69,7 +95,7 @@ export function Workspace({ exercise, language, theme, onTheme }: {
         </div>
       </div>
       <ReviewSteps steps={[
-        { label: '気になる行にコメント', detail: '行番号の左の「＋」を押して指摘を書く', done: saved.draft.comments.length > 0 },
+        { label: '気になる行にコメント', detail: '行番号の左の「＋」を押して指摘を書く（ドラッグや Shift+クリックで複数行）', done: saved.draft.comments.length > 0 },
         { label: '総評を書く', detail: '全体の意見をまとめる', done: saved.draft.summary.trim() !== '' },
         { label: '答え合わせ', detail: 'ページ下部で模範レビューと比べる', done: reviewed },
       ]} />
@@ -92,16 +118,18 @@ export function Workspace({ exercise, language, theme, onTheme }: {
       </div>
       {sources
         ? <CodePanel files={sources.submitted} before={sources.before} comments={saved.draft.comments} theme={theme}
-            label="レビュー対象のコード" onEdit={(anchor) => {
-              setEditor(saved.draft.comments.find((comment) => matchesComment(comment, anchor)) ?? { ...anchor, text: '' });
-            }} />
+            label="レビュー対象のコード" editing={editor?.place === 'code' ? editor.value : undefined} editor={editorView}
+            onOpen={(comment) => openComment(comment, 'code')}
+            onSelect={(range, extend) => setEditor((previous) => {
+              // Resizing keeps the comment being edited; picking new lines keeps only text typed for a new comment.
+              const keep = previous?.place === 'code' && (extend || !previous.original) ? previous : undefined;
+              return { original: extend ? keep?.original : undefined, value: { ...range, text: keep?.value.text ?? '' }, place: 'code' };
+            })} />
         : <p role="status">{sourceError ? 'コードを読み込めませんでした。ページを再読み込みしてください。' : 'コードを読み込み中…'}</p>}
       <ReviewDraft draft={saved.draft} error={saved.error} onSummary={(summary) => save({ ...saved.draft, summary })}
-        onEdit={setEditor} onDelete={(comment) => save(updateComment(saved.draft, { ...comment, text: '' }))} />
-      {editor && <CommentEditor target={editor} close={() => setEditor(undefined)} save={(comment) => {
-        save(updateComment(saved.draft, comment));
-        setEditor(undefined);
-      }} />}
+        editing={editor?.place === 'list' ? editor.original : undefined} editor={editorView}
+        onEdit={(comment) => openComment(comment, 'list')}
+        onDelete={(comment) => save(updateComment(saved.draft, { ...comment, text: '' }))} />
       <ReviewAssessment exercise={exercise} language={language} draft={saved.draft} ai={ai} submitted={sources?.submitted} />
       <div className="answer-toggle">
         <button type="button" className="primary" aria-expanded={answerOpen} aria-controls="answer"
