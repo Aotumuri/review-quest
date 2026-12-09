@@ -1,0 +1,15 @@
+[
+  {
+    "title": "保存後は更新した商品のキャッシュを破棄する",
+    "priority": "高",
+    "location": {
+      "typescript": "product-service.ts#this.store.put(product)"
+    },
+    "requirement": "商品を保存した次の読み取りには更新後の値を返す。",
+    "impact": "直前に参照された商品の価格や名称がキャッシュの期限まで古いまま表示される。",
+    "fix": "保存が成功した直後に更新した商品IDだけをキャッシュから削除する。",
+    "cases": [
+      "read-after-update"
+    ]
+  }
+]
