@@ -1,0 +1,127 @@
+import { useEffect, useState } from 'react';
+import { CodePanel } from './code-panel.tsx';
+import { matchesComment, readDraft, updateComment, type Draft, type LineComment } from './draft.ts';
+import {
+  difficulties, exerciseHref, formats, languages, loadAnswer, loadSources,
+  type Exercise, type Finding, type Language, type SourceFiles,
+} from './exercises.ts';
+import { CommentEditor, ReviewDraft } from './review-draft.tsx';
+
+interface SourceState {
+  before?: SourceFiles;
+  submitted: SourceFiles;
+}
+
+export function Workspace({ exercise, language }: { exercise: Exercise; language: Language }) {
+  const storageKey = 'review-quest:v1:' + exercise.id + ':' + language;
+  const [saved, setSaved] = useState(() => readDraft(() => localStorage.getItem(storageKey)));
+  const [editor, setEditor] = useState<LineComment>();
+  const [sources, setSources] = useState<SourceState>();
+  const [sourceError, setSourceError] = useState(false);
+  const [answerOpen, setAnswerOpen] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    const before = exercise.format === 'pr' ? loadSources(exercise.id, language, 'before') : undefined;
+    Promise.all([before, loadSources(exercise.id, language, 'submitted')]).then(
+      ([original, submitted]) => { if (current) setSources({ before: original, submitted }); },
+      () => { if (current) setSourceError(true); },
+    );
+    return () => { current = false; };
+  }, [exercise, language]);
+
+  function save(draft: Draft) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(draft));
+      setSaved({ draft, error: false });
+    } catch {
+      setSaved({ draft, error: true });
+    }
+  }
+
+  return (
+    <>
+      <div className="exercise-header">
+        <p className="card-meta">
+          <span className={'difficulty ' + exercise.difficulty}>{difficulties[exercise.difficulty]}</span>
+          <span>{formats[exercise.format]}</span>
+        </p>
+        <h1>{exercise.title}</h1>
+        <div className="language-picker" aria-label="言語">
+          {exercise.languages.map((variant) => (
+            <a key={variant} aria-current={variant === language ? 'true' : undefined} href={exerciseHref(exercise.id, variant)}>
+              {languages[variant]}
+            </a>
+          ))}
+        </div>
+      </div>
+      <section className="brief" aria-label="課題文">
+        {exercise.sections.map((section) => (
+          <div key={section.title}>
+            <h2>{section.title}</h2>
+            {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          </div>
+        ))}
+      </section>
+      <h2 className="code-heading">レビュー対象のコード</h2>
+      {sources
+        ? <CodePanel files={sources.submitted} before={sources.before} comments={saved.draft.comments}
+            label="レビュー対象のコード" onEdit={(anchor) => {
+              setEditor(saved.draft.comments.find((comment) => matchesComment(comment, anchor)) ?? { ...anchor, text: '' });
+            }} />
+        : <p role="status">{sourceError ? 'コードを読み込めませんでした。ページを再読み込みしてください。' : 'コードを読み込み中…'}</p>}
+      <ReviewDraft draft={saved.draft} error={saved.error} onSummary={(summary) => save({ ...saved.draft, summary })}
+        onEdit={setEditor} onDelete={(comment) => save(updateComment(saved.draft, { ...comment, text: '' }))} />
+      {editor && <CommentEditor target={editor} close={() => setEditor(undefined)} save={(comment) => {
+        save(updateComment(saved.draft, comment));
+        setEditor(undefined);
+      }} />}
+      <div className="answer-toggle">
+        <button type="button" className="primary" aria-expanded={answerOpen} aria-controls="answer"
+          onClick={() => setAnswerOpen(!answerOpen)}>{answerOpen ? '答え合わせを閉じる' : '答え合わせ'}</button>
+      </div>
+      <div id="answer">
+        {answerOpen && sources && <Answer exercise={exercise} language={language} submitted={sources.submitted} />}
+      </div>
+    </>
+  );
+}
+
+function Answer({ exercise, language, submitted }: {
+  exercise: Exercise;
+  language: Language;
+  submitted: SourceFiles;
+}) {
+  const [answer, setAnswer] = useState<{ findings: Finding[]; fixed: SourceFiles }>();
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    let current = true;
+    Promise.all([loadAnswer(exercise.id), loadSources(exercise.id, language, 'fixed')]).then(
+      ([findings, fixed]) => { if (current) setAnswer({ findings, fixed }); },
+      () => { if (current) setError(true); },
+    );
+    return () => { current = false; };
+  }, [exercise, language]);
+  if (!answer) return <p role="status">{error ? '模範レビューを読み込めませんでした。' : '模範レビューを読み込み中…'}</p>;
+
+  return (
+    <section className="answer" aria-label="模範レビューと修正版">
+      <h2>模範レビュー</h2>
+      <ul className="findings">
+        {answer.findings.map((finding) => (
+          <li key={finding.title}>
+            <p className="anchor-label">{finding.location[language]}</p>
+            <h3><span className="priority">優先度 {finding.priority}</span> {finding.title}</h3>
+            <dl>
+              <dt>要件・根拠</dt><dd>{finding.requirement}</dd>
+              <dt>影響</dt><dd>{finding.impact}</dd>
+              <dt>修正方針</dt><dd>{finding.fix}</dd>
+            </dl>
+          </li>
+        ))}
+      </ul>
+      <h2>修正版</h2>
+      <CodePanel files={answer.fixed} before={submitted} label="修正版のコード" />
+    </section>
+  );
+}
