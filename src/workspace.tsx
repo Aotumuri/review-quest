@@ -4,10 +4,10 @@ import { locateFinding } from './finding-location.ts';
 import { CodePanel } from './code-panel.tsx';
 import { matchesComment, readDraft, updateComment, type Draft, type LineComment } from './draft.ts';
 import {
-  difficulties, exerciseHref, formats, languages, loadAnswer, loadChecks, loadSources,
+  difficulties, exerciseHref, exercises, formats, languages, loadAnswer, loadChecks, loadSources,
   type Exercise, type Finding, type Language, type SourceFiles,
 } from './exercises.ts';
-import { draftKey, loadProgress, saveReviewed } from './progress.ts';
+import { draftKey, loadProgress, nextExercise, saveReviewed, storedResumeLanguage, storedStatus } from './progress.ts';
 import { CommentEditor, ReviewDraft, type CommentEditorState } from './review-draft.tsx';
 import { ReviewAssessment, ReviewHint } from './review-assist-panel.tsx';
 import { useOnDeviceAI } from './use-on-device-ai.ts';
@@ -212,6 +212,31 @@ function Answer({ exercise, language, submitted, theme, onLoaded }: {
         <summary>検証テスト</summary>
         <CodePanel files={answer.checks} label="検証テストのコード" theme={theme} />
       </details>
+      <NextExercise current={exercise.id} />
     </section>
+  );
+}
+
+function NextExercise({ current }: { current: string }) {
+  const [next] = useState(() => {
+    const others = exercises.filter((item) => item.id !== current);
+    return nextExercise(others, new Map(others.map((item) => [item.id, storedStatus(item)])));
+  });
+  return (
+    <nav className="next-step" aria-label="次の問題">
+      {next
+        ? <>
+            <p>{storedStatus(next) === 'drafting' ? '下書き中の問題があります' : '次のおすすめ'}：<strong>{next.title}</strong>
+              <span className="muted">（{formats[next.format]}・{difficulties[next.difficulty]}）</span></p>
+            <div className="button-row">
+              <a className="button primary" href={exerciseHref(next.id, storedResumeLanguage(next))}>次の問題へ</a>
+              <a className="button" href="#/">問題一覧に戻る</a>
+            </div>
+          </>
+        : <>
+            <p>すべての問題を答え合わせしました。おつかれさまでした。</p>
+            <a className="button" href="#/">問題一覧に戻る</a>
+          </>}
+    </nav>
   );
 }
