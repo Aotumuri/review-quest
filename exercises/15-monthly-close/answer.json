@@ -1,0 +1,28 @@
+[
+  {
+    "title": "初回集計で台帳への記録時刻を確認する",
+    "priority": "高",
+    "location": {
+      "python": "close_month.py#selected ="
+    },
+    "requirement": "対象月に発生していても、指定の締め時刻より後の記帳は今回に含めない。",
+    "impact": "締めジョブの実行が遅れると、その間に届いた訂正で確定額が変わる。",
+    "fix": "台帳の絞り込みに記録時刻の上限を渡し、締め時刻ちょうどの記帳は含める。",
+    "cases": [
+      "initial-close-cutoff"
+    ]
+  },
+  {
+    "title": "確定済みの請求を再集計で上書きしない",
+    "priority": "高",
+    "location": {
+      "python": "close_month.py#store.save"
+    },
+    "requirement": "締め済みの月では保存済みの額と時刻を返す。",
+    "impact": "同じ月の再実行で、通知済みの請求額が別の値に置き換わる。",
+    "fix": "処理の入口で保存済みの確定値を読み、存在すれば返す。",
+    "cases": [
+      "already-closed"
+    ]
+  }
+]
