@@ -1,0 +1,28 @@
+[
+  {
+    "title": "最新の検索が失敗したらエラー状態に切り替える",
+    "priority": "高",
+    "location": {
+      "typescript": "search-flow.ts#catch {"
+    },
+    "requirement": "検索サービスの失敗後は再試行できる状態を表示する。",
+    "impact": "通信障害時に読み込み表示が残り、入力した検索が完了したか分からない。",
+    "fix": "失敗をエラー状態として結果表示側へ通知する。",
+    "cases": [
+      "latest-request-fails"
+    ]
+  },
+  {
+    "title": "古い検索結果で最新の結果を上書きしない",
+    "priority": "中",
+    "location": {
+      "typescript": "search-flow.ts#publish({ status: 'ready'"
+    },
+    "requirement": "画面を更新できるのは直近の検索。",
+    "impact": "先の検索が遅れて完了すると、入力欄のキーワードと結果が一致しなくなる。",
+    "fix": "開始時に発行した世代番号を完了時に照合し、成功・失敗とも最新の検索である場合だけ通知する。",
+    "cases": [
+      "older-request-finishes-last"
+    ]
+  }
+]
