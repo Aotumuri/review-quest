@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Draft } from './draft.ts';
 import { loadAnswer, type Exercise, type Finding, type Language, type SourceFiles } from './exercises.ts';
 import {
-  acceptedLineMatch, assessmentContext, assessmentRequest, coverageLabels, coverageSummary, criterionLabels, hintQuestions,
+  assessmentContext, assessmentRequest, coverageLabels, coverageSummary, criterionLabels, hintQuestions,
   hintRequest, parseHint, parseMatch, reviewText, type Coverage, type Hint, type Match,
 } from './review-assist.ts';
 import { promptModel, type AiTask, type DeviceAI } from './use-on-device-ai.ts';
@@ -90,11 +90,6 @@ export function ReviewAssessment({ exercise, language, draft, ai, submitted }: R
       for (const [index, finding] of findings.entries()) {
         signal.throwIfAborted();
         const findingId = index + 1;
-        const accepted = acceptedLineMatch(finding, findingId, language, snapshot, submitted);
-        if (accepted) {
-          matches.push(accepted);
-          continue;
-        }
         const comparison = await session.clone({ signal });
         try {
           const output = await promptModel(comparison, assessmentRequest(finding, language, snapshot, submitted), signal);

@@ -1,4 +1,4 @@
-import { coversLine, type Draft } from './draft.ts';
+import type { Draft } from './draft.ts';
 import { locateFinding } from './finding-location.ts';
 import type { Exercise, Finding, Language, SourceFiles } from './exercises.ts';
 
@@ -113,28 +113,6 @@ function reviewEvidence(draft: Draft) {
   return sections.flatMap(({ source, text }) =>
     text.split(/(?<=[。！？])|\r?\n/u).map((part) => part.trim()).filter(Boolean).map((part) => ({ source, text: part })),
   ).map((entry, index) => ({ id: 'R' + (index + 1), ...entry }));
-}
-
-export function acceptedLineMatch(
-  finding: Finding,
-  id: number,
-  language: Language,
-  draft: Draft,
-  submitted?: SourceFiles,
-): Match | undefined {
-  if (!finding.acceptedCommentPatterns?.length) return;
-  const target = locateFinding(finding.location[language], submitted);
-  if (target.line === undefined) return;
-
-  const patterns = finding.acceptedCommentPatterns.map((pattern) => new RegExp(pattern, 'u'));
-  for (const comment of draft.comments) {
-    if (!coversLine(comment, target.file, 'submitted', target.line)) continue;
-    const text = comment.text.trim();
-    const normalized = text.normalize('NFKC').replace(/\s/g, '');
-    if (normalized.length <= 300 && patterns.some((pattern) => pattern.test(normalized))) {
-      return { id, coverage: 'found', evidence: text, missing: [] };
-    }
-  }
 }
 
 export function assessmentRequest(finding: Finding, language: Language, draft: Draft, submitted?: SourceFiles) {

@@ -26,7 +26,6 @@ export interface Finding {
   impact: string;
   fix: string;
   cases: string[];
-  acceptedCommentPatterns?: string[];
 }
 
 export type SourceFiles = Map<string, string>;
