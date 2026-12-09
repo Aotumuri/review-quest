@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { downloadBackup, parseBackup, restoreBackup } from './backup.ts';
 import { difficulties, exerciseHref, exercises, formats, languages } from './exercises.ts';
 import {
   loadProgress, markTotals, nextExercise, progressLabels, storedResumeLanguage, storedStatus, type Progress, type ProgressStatus,
@@ -89,6 +90,7 @@ export function Catalog() {
         </div>
       )}
       {result.length === 0 && <p className="empty-results">条件に合う問題がありません。</p>}
+      <BackupPanel />
     </>
   );
 }
@@ -169,5 +171,65 @@ function ProgressSummary({ statuses, progress, next, showNext }: {
         ))}
       </dl>
     </section>
+  );
+}
+
+function BackupPanel() {
+  const input = useRef<HTMLInputElement>(null);
+  const [pending, setPending] = useState<{ name: string; data: Record<string, string> }>();
+  const [message, setMessage] = useState<{ text: string; error?: boolean }>();
+
+  async function readFile(file: File) {
+    try {
+      setPending({ name: file.name, data: parseBackup(await file.text()) });
+      setMessage(undefined);
+    } catch {
+      setPending(undefined);
+      setMessage({ text: 'Review Quest の記録ファイルとして読み込めませんでした。', error: true });
+    }
+  }
+
+  function restore() {
+    if (!pending) return;
+    try {
+      restoreBackup(pending.data);
+      window.location.reload();
+    } catch {
+      setMessage({ text: 'このブラウザーに保存できませんでした。', error: true });
+    }
+    setPending(undefined);
+  }
+
+  return (
+    <details className="backup">
+      <summary>記録のバックアップ</summary>
+      <p className="muted">レビューの下書き、進み具合、設定はこのブラウザーだけに保存されています。別のブラウザーやPCに移すときや、閲覧データを消す前に、ファイルに書き出しておけます。</p>
+      <div className="button-row">
+        <button type="button" onClick={() => {
+          try {
+            downloadBackup();
+            setMessage({ text: '記録をファイルに書き出しました。' });
+          } catch {
+            setMessage({ text: '記録を書き出せませんでした。', error: true });
+          }
+        }}>ファイルに書き出す</button>
+        <button type="button" onClick={() => input.current?.click()}>ファイルから読み込む</button>
+        <input ref={input} type="file" accept="application/json,.json" hidden onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) void readFile(file);
+        }} />
+      </div>
+      {pending && (
+        <div className="answer-confirm backup-confirm" role="group" aria-labelledby="backup-confirm-text">
+          <p id="backup-confirm-text">「{pending.name}」の内容で、このブラウザーの記録をすべて置き換えます。今の下書きと進み具合は消えます。よろしいですか？</p>
+          <div className="button-row">
+            <button type="button" onClick={() => setPending(undefined)}>やめる</button>
+            <button type="button" className="primary" onClick={restore}>置き換える</button>
+          </div>
+        </div>
+      )}
+      {message && <p role="status" className={message.error ? 'save-error' : 'muted'}>{message.text}</p>}
+    </details>
   );
 }

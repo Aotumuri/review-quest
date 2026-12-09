@@ -437,3 +437,6 @@ textarea { display: block; width: 100%; margin-top: .32rem; padding: .5rem .6rem
 .guide-examples p { margin: 0; }
 .guide-tips li { margin-bottom: .4rem; }
 .guide-back { margin-top: 1.6rem; }
+.backup { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.backup summary { cursor: pointer; font-weight: 650; }
+.backup-confirm { margin-top: .7rem; }
