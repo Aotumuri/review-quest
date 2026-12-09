@@ -298,7 +298,20 @@ button.primary:hover, a.button.primary:hover { background: var(--accent-hover); 
   color: var(--code-gutter);
   font: 650 .95rem var(--mono);
 }
-.comment-cell button:hover, .comment-cell button.has-comment { background: var(--code-comment-hover); }
+.comment-cell button.has-comment { background: var(--code-comment-hover); }
+/* The add button looks like a button, not a diff "+" marker, and only appears on the line being pointed at. */
+.comment-cell button:not(.has-comment) { opacity: 0; border-radius: 5px; transition: opacity .08s; }
+.code-table tr:hover .comment-cell button:not(.has-comment),
+.code-table tr.selected .comment-cell button:not(.has-comment),
+.comment-cell button:not(.has-comment):focus-visible {
+  opacity: 1;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+@media (hover: none) {
+  .comment-cell button:not(.has-comment) { opacity: .5; }
+}
 .comment-cell button:focus-visible { outline-color: var(--code-gutter); outline-offset: -2px; }
 .line-number, .diff-mark { color: var(--code-gutter); text-align: right; user-select: none; white-space: nowrap; width: 1px; }
 .source-line { white-space: pre; tab-size: 4; }
@@ -387,3 +400,9 @@ textarea { display: block; width: 100%; margin-top: .32rem; padding: .5rem .6rem
 .assessment-copy summary { cursor: pointer; font-weight: 650; }
 .assessment-copy p, .assessment-copy button { margin-top: .3rem; }
 .assessment-criterion { display: contents; }
+
+.next-step { margin-top: 1.6rem; padding: .9rem 1rem; border: 1px solid #b6c7e5; border-radius: 6px; background: var(--accent-bg); }
+.next-step p { margin: 0 0 .6rem; }
+.next-step .muted { margin-left: .3rem; }
+.answer-confirm { max-width: 42rem; padding: .8rem 1rem; border: 1px solid #e0c27a; border-radius: 6px; background: #fdf7e7; }
+.answer-confirm p { margin: 0 0 .6rem; }

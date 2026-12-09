@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { codeThemes, type CodeTheme } from './code-theme.ts';
 import { locateFinding } from './finding-location.ts';
 import { CodePanel } from './code-panel.tsx';
 import { matchesComment, readDraft, updateComment, type Draft, type LineComment } from './draft.ts';
 import {
-  difficulties, exerciseHref, formats, languages, loadAnswer, loadChecks, loadSources,
+  difficulties, exerciseHref, exercises, formats, languages, loadAnswer, loadChecks, loadSources,
   type Exercise, type Finding, type Language, type SourceFiles,
 } from './exercises.ts';
-import { draftKey, loadProgress, saveReviewed } from './progress.ts';
+import { draftKey, loadProgress, nextExercise, saveReviewed, storedResumeLanguage, storedStatus } from './progress.ts';
 import { CommentEditor, ReviewDraft, type CommentEditorState } from './review-draft.tsx';
 import { ReviewAssessment, ReviewHint } from './review-assist-panel.tsx';
 import { useOnDeviceAI } from './use-on-device-ai.ts';
@@ -30,6 +30,10 @@ export function Workspace({ exercise, language, theme, onTheme }: {
   const [sourceError, setSourceError] = useState(false);
   const [answerOpen, setAnswerOpen] = useState(false);
   const [reviewed, setReviewed] = useState(() => Boolean(loadProgress()[exercise.id]));
+  const [confirming, setConfirming] = useState(false);
+  const confirmReturn = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (confirming) confirmReturn.current?.focus(); }, [confirming]);
+  const hasReview = saved.draft.comments.length > 0 || saved.draft.summary.trim() !== '';
   const ai = useOnDeviceAI();
 
   useEffect(() => {
@@ -95,7 +99,7 @@ export function Workspace({ exercise, language, theme, onTheme }: {
         </div>
       </div>
       <ReviewSteps steps={[
-        { label: '気になる行にコメント', detail: '行番号の左の「＋」を押して指摘を書く（ドラッグや Shift+クリックで複数行）', done: saved.draft.comments.length > 0 },
+        { label: '気になる行にコメント', detail: '行にカーソルを合わせると左端に出る青い「＋」を押して指摘を書く（ドラッグや Shift+クリックで複数行）', done: saved.draft.comments.length > 0 },
         { label: '総評を書く', detail: '全体の意見をまとめる', done: saved.draft.summary.trim() !== '' },
         { label: '答え合わせ', detail: 'ページ下部で模範レビューと比べる', done: reviewed },
       ]} />
@@ -132,8 +136,19 @@ export function Workspace({ exercise, language, theme, onTheme }: {
         onDelete={(comment) => save(updateComment(saved.draft, { ...comment, text: '' }))} />
       <ReviewAssessment exercise={exercise} language={language} draft={saved.draft} ai={ai} submitted={sources?.submitted} />
       <div className="answer-toggle">
-        <button type="button" className="primary" aria-expanded={answerOpen} aria-controls="answer"
-          onClick={() => setAnswerOpen(!answerOpen)}>{answerOpen ? '答え合わせを閉じる' : '答え合わせ'}</button>
+        {confirming
+          ? <div className="answer-confirm" role="group" aria-labelledby="answer-confirm-text">
+              <p id="answer-confirm-text">まだ行コメントも総評も書いていません。先に答えを見ると、自分で見つける練習になりにくくなります。答えを見ますか？</p>
+              <div className="button-row">
+                <button type="button" ref={confirmReturn} onClick={() => setConfirming(false)}>レビューに戻る</button>
+                <button type="button" onClick={() => { setConfirming(false); setAnswerOpen(true); }}>答えを見る</button>
+              </div>
+            </div>
+          : <button type="button" className="primary" aria-expanded={answerOpen} aria-controls="answer"
+              onClick={() => {
+                if (!answerOpen && !hasReview && !reviewed) setConfirming(true);
+                else setAnswerOpen(!answerOpen);
+              }}>{answerOpen ? '答え合わせを閉じる' : '答え合わせ'}</button>}
       </div>
       <div id="answer">
         {answerOpen && sources && <Answer exercise={exercise} language={language} submitted={sources.submitted} theme={theme}
@@ -212,6 +227,31 @@ function Answer({ exercise, language, submitted, theme, onLoaded }: {
         <summary>検証テスト</summary>
         <CodePanel files={answer.checks} label="検証テストのコード" theme={theme} />
       </details>
+      <NextExercise current={exercise.id} />
     </section>
+  );
+}
+
+function NextExercise({ current }: { current: string }) {
+  const [next] = useState(() => {
+    const others = exercises.filter((item) => item.id !== current);
+    return nextExercise(others, new Map(others.map((item) => [item.id, storedStatus(item)])));
+  });
+  return (
+    <nav className="next-step" aria-label="次の問題">
+      {next
+        ? <>
+            <p>{storedStatus(next) === 'drafting' ? '下書き中の問題があります' : '次のおすすめ'}：<strong>{next.title}</strong>
+              <span className="muted">（{formats[next.format]}・{difficulties[next.difficulty]}）</span></p>
+            <div className="button-row">
+              <a className="button primary" href={exerciseHref(next.id, storedResumeLanguage(next))}>次の問題へ</a>
+              <a className="button" href="#/">問題一覧に戻る</a>
+            </div>
+          </>
+        : <>
+            <p>すべての問題を答え合わせしました。おつかれさまでした。</p>
+            <a className="button" href="#/">問題一覧に戻る</a>
+          </>}
+    </nav>
   );
 }
