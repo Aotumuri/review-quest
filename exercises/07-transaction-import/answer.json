@@ -1,0 +1,15 @@
+[
+  {
+    "title": "バッチ内で採用した取引IDをその場で記録する",
+    "priority": "高",
+    "location": {
+      "python": "import_batch.py#pending ="
+    },
+    "requirement": "保存済みIDと同じファイル内のIDの双方を重複判定に使う。",
+    "impact": "同じファイルで再送が重なると、登録件数と取引が重複する。",
+    "fix": "先頭から行を処理し、採用したIDを直ちに判定集合に加える。",
+    "cases": [
+      "duplicates-within-batch"
+    ]
+  }
+]
