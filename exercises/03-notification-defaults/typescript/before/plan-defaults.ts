@@ -1,1 +1,1 @@
-export const defaultNotifications = (plan: 'free' | 'team') => plan === 'team';
+export const defaultNotifications = () => false;

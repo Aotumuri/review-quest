@@ -1,2 +1,2 @@
-def default_notifications(plan):
-    return plan == "team"
+def default_notifications():
+    return False
