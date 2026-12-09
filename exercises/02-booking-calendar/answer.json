@@ -1,0 +1,16 @@
+[
+  {
+    "title": "終了日の翌日0時を期間の上限にする",
+    "priority": "高",
+    "location": {
+      "typescript": "booking-list.ts#const end"
+    },
+    "requirement": "指定した終了日の予約を、日本時間の終日含める契約。",
+    "impact": "同日で絞ると一覧が空になり、複数日でも最終日の予約が抜ける。",
+    "fix": "固定の日本時間で翌日0時を計算し、上限を排他的に比較する。",
+    "cases": [
+      "same-day",
+      "end-of-month"
+    ]
+  }
+]
