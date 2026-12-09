@@ -1,0 +1,16 @@
+[
+  {
+    "title": "無効な個数の引き当てで在庫が増える",
+    "priority": "高",
+    "location": {
+      "python": "reservation.py#def reserve"
+    },
+    "requirement": "0以下の数量は失敗し、保管状態を変更しない。",
+    "impact": "負の数量を差し引くと在庫が増え、0でも成功記録が残る。",
+    "fix": "在庫を読み書きする前に、数量が正であることを確認する。",
+    "cases": [
+      "zero-quantity",
+      "negative-quantity"
+    ]
+  }
+]
