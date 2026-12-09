@@ -1,0 +1,30 @@
+[
+  {
+    "title": "送料無料の判定を割引後の商品代で行う",
+    "priority": "高",
+    "location": {
+      "typescript": "quote.ts#baseRate(subtotal)",
+      "python": "quote.py#base_rate(subtotal)"
+    },
+    "requirement": "送料無料の基準はクーポン適用後の商品代。",
+    "impact": "5,200円の商品に500円のクーポンを適用すると、本来600円の送料が無料になる。",
+    "fix": "基本送料の関数に計算済みの商品代を渡す。",
+    "cases": [
+      "discount-crosses-threshold"
+    ]
+  },
+  {
+    "title": "基本送料が無料でも地域加算は残る",
+    "priority": "中",
+    "location": {
+      "typescript": "quote.ts#const surcharge",
+      "python": "quote.py#surcharge ="
+    },
+    "requirement": "遠隔地域の加算送料は常に加算する。",
+    "impact": "遠隔地域の送料無料注文で400円が請求されない。",
+    "fix": "地域加算を基本送料の値から独立して計算する。",
+    "cases": [
+      "remote-surcharge"
+    ]
+  }
+]
