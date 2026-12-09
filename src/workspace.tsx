@@ -7,7 +7,7 @@ import {
   difficulties, exerciseHref, formats, languages, loadAnswer, loadChecks, loadSources,
   type Exercise, type Finding, type Language, type SourceFiles,
 } from './exercises.ts';
-import { draftKey, saveReviewed } from './progress.ts';
+import { draftKey, loadProgress, saveReviewed } from './progress.ts';
 import { CommentEditor, ReviewDraft } from './review-draft.tsx';
 import { ReviewAssessment, ReviewHint } from './review-assist-panel.tsx';
 import { useOnDeviceAI } from './use-on-device-ai.ts';
@@ -29,6 +29,7 @@ export function Workspace({ exercise, language, theme, onTheme }: {
   const [sources, setSources] = useState<SourceState>();
   const [sourceError, setSourceError] = useState(false);
   const [answerOpen, setAnswerOpen] = useState(false);
+  const [reviewed, setReviewed] = useState(() => Boolean(loadProgress()[exercise.id]));
   const ai = useOnDeviceAI();
 
   useEffect(() => {
@@ -67,6 +68,11 @@ export function Workspace({ exercise, language, theme, onTheme }: {
           </div>
         </div>
       </div>
+      <ReviewSteps steps={[
+        { label: '気になる行にコメント', detail: '行番号を押して指摘を書く', done: saved.draft.comments.length > 0 },
+        { label: '総評を書く', detail: '全体の意見をまとめる', done: saved.draft.summary.trim() !== '' },
+        { label: '答え合わせ', detail: 'ページ下部で模範レビューと比べる', done: reviewed },
+      ]} />
       <section className="brief" aria-label="課題文">
         {exercise.sections.map((section) => (
           <div key={section.title}>
@@ -100,7 +106,10 @@ export function Workspace({ exercise, language, theme, onTheme }: {
       <div className="answer-toggle">
         <button type="button" className="primary" aria-expanded={answerOpen} aria-controls="answer"
           onClick={() => {
-            if (!answerOpen) saveReviewed(exercise.id);
+            if (!answerOpen) {
+              saveReviewed(exercise.id);
+              setReviewed(true);
+            }
             setAnswerOpen(!answerOpen);
           }}>{answerOpen ? '答え合わせを閉じる' : '答え合わせ'}</button>
       </div>
@@ -108,6 +117,22 @@ export function Workspace({ exercise, language, theme, onTheme }: {
         {answerOpen && sources && <Answer exercise={exercise} language={language} submitted={sources.submitted} theme={theme} />}
       </div>
     </>
+  );
+}
+
+function ReviewSteps({ steps }: { steps: { label: string; detail: string; done: boolean }[] }) {
+  const current = steps.findIndex((step) => !step.done);
+  return (
+    <ol className="review-steps" aria-label="レビューの進め方">
+      {steps.map((step, index) => (
+        <li key={step.label} className={step.done ? 'done' : index === current ? 'current' : undefined}
+          aria-current={index === current ? 'step' : undefined}>
+          <span className="step-marker" aria-hidden="true">{step.done ? '✓' : index + 1}</span>
+          <span><strong>{step.label}</strong><small>{step.detail}</small></span>
+          {step.done && <span className="visually-hidden">（完了）</span>}
+        </li>
+      ))}
+    </ol>
   );
 }
 

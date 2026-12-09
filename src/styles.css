@@ -113,6 +113,46 @@ select {
 .progress-total h2 { font-size: .88rem; color: var(--text-muted); font-weight: 620; }
 .progress-total strong { font-size: 1.35rem; }
 .progress-total progress { width: 100%; height: .55rem; accent-color: var(--accent); }
+.review-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: .88rem;
+}
+.review-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  padding: .55rem .7rem;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--text-muted);
+}
+.review-steps li.current { border-color: var(--accent); background: var(--accent-bg); color: var(--ink); }
+.review-steps li.done { color: var(--ink); }
+.review-steps small { display: block; color: var(--text-muted); font-size: .8rem; }
+.step-marker {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 1px solid var(--control-line);
+  border-radius: 50%;
+  font-size: .78rem;
+  font-weight: 700;
+}
+.review-steps .current .step-marker { border-color: var(--accent); background: var(--accent); color: white; }
+.review-steps .done .step-marker { border-color: #9fd0ad; background: #ecf8ef; color: #1c5e30; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 600px) {
+  .review-steps { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
+  .review-steps li { padding: .35rem .6rem; align-items: center; }
+  .review-steps small { display: none; }
+}
 .next-exercise { font-size: .88rem; }
 .welcome {
   margin-top: 1rem;
