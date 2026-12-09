@@ -1,0 +1,28 @@
+[
+  {
+    "title": "通知の受理より前に送信済みを記録しない",
+    "priority": "高",
+    "location": {
+      "typescript": "dispatch.ts#outbox.markSent"
+    },
+    "requirement": "送信に失敗したレコードは次の実行でも送信対象。",
+    "impact": "一時障害が起きると通知が届かず、次回の実行にも現れない。",
+    "fix": "通知サービスへの送信が成功した後に送信済みを保存する。保存前に失敗した場合も同じIDで再試行する。",
+    "cases": [
+      "retry-after-send-failure"
+    ]
+  },
+  {
+    "title": "一件の失敗で残りの宛先を止めない",
+    "priority": "中",
+    "location": {
+      "typescript": "dispatch.ts#break;"
+    },
+    "requirement": "一件ごとの失敗を返しながら、残りの通知は同じ実行で処理する。",
+    "impact": "無関係な出荷の通知まで遅延する。",
+    "fix": "失敗したレコードを記録し、次のレコードに進む。",
+    "cases": [
+      "continue-after-failure"
+    ]
+  }
+]
