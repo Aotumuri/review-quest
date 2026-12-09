@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { CodeTheme } from './code-theme.ts';
 import { useCodeTokens } from './use-code-tokens.ts';
 import { diffRows, fullRows } from './code-lines.ts';
@@ -10,11 +10,14 @@ interface Props {
   before?: SourceFiles;
   comments?: LineComment[];
   onEdit?: (target: Omit<LineComment, 'text'>) => void;
+  /** The line the inline comment editor is attached to. */
+  editing?: Omit<LineComment, 'text'>;
+  editor?: ReactNode;
   label: string;
   theme: CodeTheme;
 }
 
-export function CodePanel({ files, before, comments = [], onEdit, label, theme }: Props) {
+export function CodePanel({ files, before, comments = [], onEdit, editing, editor, label, theme }: Props) {
   const [mode, setMode] = useState<'diff' | 'full'>(before ? 'diff' : 'full');
   const names = useMemo(() => {
     const paths = [...new Set([...(before?.keys() ?? []), ...files.keys()])];
@@ -63,17 +66,18 @@ export function CodePanel({ files, before, comments = [], onEdit, label, theme }
         <div className="code-scroll" data-theme={theme} tabIndex={0} role="region" aria-label={path ? path + ' のコード' : 'コード'}>
           <table className="code-table">
             <tbody>
-              {rows.map((row, index) => {
+              {rows.flatMap((row, index) => {
                 if (typeof row === 'number') {
-                  return <tr key={'gap-' + index} className="gap"><td colSpan={5}>… {row} 行の変更なし</td></tr>;
+                  return [<tr key={'gap-' + index} className="gap"><td colSpan={5}>… {row} 行の変更なし</td></tr>];
                 }
                 const side = row.kind === 'deletion' ? 'before' : 'submitted';
                 const line = (side === 'before' ? row.oldLine : row.newLine)!;
                 const lineTokens = tokens?.[side][line - 1];
                 const anchor = { file: path, side, line } as const;
                 const hasComment = comments.some((comment) => matchesComment(comment, anchor));
-                return (
-                  <tr key={commentKey(anchor)} className={row.kind}>
+                const isEditing = !!editing && matchesComment(editing, anchor);
+                const lineRow = (
+                  <tr key={commentKey(anchor)} className={row.kind + (isEditing ? ' selected' : '')}>
                     <td className="comment-cell">
                       {onEdit && (
                         <button type="button" className={hasComment ? 'has-comment' : ''} onClick={() => onEdit(anchor)}
@@ -92,6 +96,10 @@ export function CodePanel({ files, before, comments = [], onEdit, label, theme }
                     </td>
                   </tr>
                 );
+                return isEditing && editor
+                  // A stable key lets the editor keep its focus and text when it moves to another line.
+                  ? [lineRow, <tr key="comment-editor" className="editor-row"><td colSpan={5}><div className="inline-editor">{editor}</div></td></tr>]
+                  : [lineRow];
               })}
             </tbody>
           </table>

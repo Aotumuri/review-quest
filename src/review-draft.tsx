@@ -1,42 +1,54 @@
-import { useEffect, useRef, useState } from 'react';
-import { commentKey, type Draft, type LineComment } from './draft.ts';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { commentKey, matchesComment, type Draft, type LineComment } from './draft.ts';
 
 export function anchorLabel({ file, side, line }: Omit<LineComment, 'text'>) {
   return file + ' ・ ' + (side === 'before' ? '変更前' : '変更後') + ' ' + line + ' 行';
 }
 
-export function CommentEditor({ target, save, close }: {
+export interface CommentEditorState {
+  original?: LineComment;
+  value: LineComment;
+  place: 'code' | 'list';
+}
+
+export function CommentEditor({ target, onText, save, close, remove }: {
   target: LineComment;
-  save: (comment: LineComment) => void;
+  onText: (text: string) => void;
+  save: () => void;
   close: () => void;
+  remove?: () => void;
 }) {
-  const [text, setText] = useState(target.text);
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const element = dialog.current!;
-    if (!element.open) element.showModal();
-    return () => element.close();
-  }, []);
+  const textarea = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { textarea.current?.focus({ preventScroll: true }); }, []);
   return (
-    <dialog ref={dialog} onCancel={(event) => { event.preventDefault(); close(); }} aria-labelledby="comment-heading">
-      <form className="comment-form" onSubmit={(event) => { event.preventDefault(); save({ ...target, text }); }}>
-        <h2 id="comment-heading">行コメント</h2>
-        <p className="anchor-label">{anchorLabel(target)}</p>
-        <label htmlFor="line-comment">指摘</label>
-        <textarea id="line-comment" rows={5} value={text} onChange={(event) => setText(event.target.value)} />
-        <div className="button-row">
-          <button type="submit" className="primary" disabled={!text.trim()}>保存</button>
-          <button type="button" onClick={close}>キャンセル</button>
-          {target.text && <button type="button" onClick={() => save({ ...target, text: '' })}>削除</button>}
-        </div>
-      </form>
-    </dialog>
+    <form className="comment-form" aria-label="行コメント" onSubmit={(event) => { event.preventDefault(); save(); }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          close();
+        } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && target.text.trim()) {
+          event.preventDefault();
+          save();
+        }
+      }}>
+      <label htmlFor="line-comment" className="anchor-label">{anchorLabel(target)} へのコメント</label>
+      <textarea id="line-comment" ref={textarea} rows={4} value={target.text} onChange={(event) => onText(event.target.value)}
+        placeholder="気になる点、起きうる問題、直し方を書く" />
+      <div className="button-row">
+        <button type="submit" className="primary" disabled={!target.text.trim()}>保存</button>
+        <button type="button" onClick={close}>キャンセル</button>
+        {remove && <button type="button" onClick={remove}>削除</button>}
+        <span className="muted shortcut-hint">Ctrl/⌘ + Enter で保存、Esc で閉じる</span>
+      </div>
+    </form>
   );
 }
 
-export function ReviewDraft({ draft, error, onSummary, onEdit, onDelete }: {
+export function ReviewDraft({ draft, error, onSummary, onEdit, onDelete, editing, editor }: {
   draft: Draft;
   error: boolean;
+  editing?: LineComment;
+  editor?: ReactNode;
   onSummary: (summary: string) => void;
   onEdit: (comment: LineComment) => void;
   onDelete: (comment: LineComment) => void;
@@ -54,12 +66,16 @@ export function ReviewDraft({ draft, error, onSummary, onEdit, onDelete }: {
         <ul className="saved-comments">
           {comments.map((comment) => (
             <li key={commentKey(comment)}>
-              <span className="anchor-label">{anchorLabel(comment)}</span>
-              <p>{comment.text}</p>
-              <div className="button-row">
-                <button type="button" onClick={() => onEdit(comment)}>編集</button>
-                <button type="button" onClick={() => onDelete(comment)}>削除</button>
-              </div>
+              {editing && matchesComment(editing, comment) ? editor : (
+                <>
+                  <span className="anchor-label">{anchorLabel(comment)}</span>
+                  <p>{comment.text}</p>
+                  <div className="button-row">
+                    <button type="button" onClick={() => onEdit(comment)}>編集</button>
+                    <button type="button" onClick={() => onDelete(comment)}>削除</button>
+                  </div>
+                </>
+              )}
             </li>
           ))}
         </ul>

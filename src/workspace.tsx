@@ -8,7 +8,7 @@ import {
   type Exercise, type Finding, type Language, type SourceFiles,
 } from './exercises.ts';
 import { draftKey, loadProgress, saveReviewed } from './progress.ts';
-import { CommentEditor, ReviewDraft } from './review-draft.tsx';
+import { CommentEditor, ReviewDraft, type CommentEditorState } from './review-draft.tsx';
 import { ReviewAssessment, ReviewHint } from './review-assist-panel.tsx';
 import { useOnDeviceAI } from './use-on-device-ai.ts';
 
@@ -25,7 +25,7 @@ export function Workspace({ exercise, language, theme, onTheme }: {
 }) {
   const storageKey = draftKey(exercise.id, language);
   const [saved, setSaved] = useState(() => readDraft(() => localStorage.getItem(storageKey)));
-  const [editor, setEditor] = useState<LineComment>();
+  const [editor, setEditor] = useState<CommentEditorState>();
   const [sources, setSources] = useState<SourceState>();
   const [sourceError, setSourceError] = useState(false);
   const [answerOpen, setAnswerOpen] = useState(false);
@@ -41,6 +41,23 @@ export function Workspace({ exercise, language, theme, onTheme }: {
     );
     return () => { current = false; };
   }, [exercise, language]);
+
+  function openComment(comment: LineComment, place: CommentEditorState['place']) {
+    setEditor({ original: comment, value: comment, place });
+  }
+
+  function saveEditor(text = editor?.value.text ?? '') {
+    if (!editor) return;
+    const withoutOriginal = editor.original ? updateComment(saved.draft, { ...editor.original, text: '' }) : saved.draft;
+    save(updateComment(withoutOriginal, { ...editor.value, text }));
+    setEditor(undefined);
+  }
+
+  const editorView = editor && (
+    <CommentEditor target={editor.value} close={() => setEditor(undefined)} save={() => saveEditor()}
+      onText={(text) => setEditor({ ...editor, value: { ...editor.value, text } })}
+      remove={editor.original ? () => saveEditor('') : undefined} />
+  );
 
   function save(draft: Draft) {
     try {
@@ -92,16 +109,17 @@ export function Workspace({ exercise, language, theme, onTheme }: {
       </div>
       {sources
         ? <CodePanel files={sources.submitted} before={sources.before} comments={saved.draft.comments} theme={theme}
-            label="レビュー対象のコード" onEdit={(anchor) => {
-              setEditor(saved.draft.comments.find((comment) => matchesComment(comment, anchor)) ?? { ...anchor, text: '' });
+            label="レビュー対象のコード" editing={editor?.place === 'code' ? editor.value : undefined} editor={editorView}
+            onEdit={(anchor) => {
+              const existing = saved.draft.comments.find((comment) => matchesComment(comment, anchor));
+              if (existing) openComment(existing, 'code');
+              else setEditor({ value: { ...anchor, text: '' }, place: 'code' });
             }} />
         : <p role="status">{sourceError ? 'コードを読み込めませんでした。ページを再読み込みしてください。' : 'コードを読み込み中…'}</p>}
       <ReviewDraft draft={saved.draft} error={saved.error} onSummary={(summary) => save({ ...saved.draft, summary })}
-        onEdit={setEditor} onDelete={(comment) => save(updateComment(saved.draft, { ...comment, text: '' }))} />
-      {editor && <CommentEditor target={editor} close={() => setEditor(undefined)} save={(comment) => {
-        save(updateComment(saved.draft, comment));
-        setEditor(undefined);
-      }} />}
+        editing={editor?.place === 'list' ? editor.original : undefined} editor={editorView}
+        onEdit={(comment) => openComment(comment, 'list')}
+        onDelete={(comment) => save(updateComment(saved.draft, { ...comment, text: '' }))} />
       <ReviewAssessment exercise={exercise} language={language} draft={saved.draft} ai={ai} />
       <div className="answer-toggle">
         <button type="button" className="primary" aria-expanded={answerOpen} aria-controls="answer"
