@@ -1,0 +1,28 @@
+[
+  {
+    "title": "行をまとめてメモリに保持しない",
+    "priority": "高",
+    "location": {
+      "python": "csv_output.py#list(rows)"
+    },
+    "requirement": "行数に依存する追加メモリを使わない。",
+    "impact": "入力が大きいと書き込み前に全件が蓄積し、メモリ不足で出力できない。",
+    "fix": "csv.writerにイテレーターを直接渡し、生成できた順に出力する。",
+    "cases": [
+      "incremental-output"
+    ]
+  },
+  {
+    "title": "成功するまで最後の正常なCSVを維持する",
+    "priority": "高",
+    "location": {
+      "python": "publish_report.py#target.open"
+    },
+    "requirement": "公開先で読み取れるのは最後に正常完了したCSV。",
+    "impact": "生成途中の例外で前回のCSVが失われ、利用者がヘッダーだけのレポートを取得できてしまう。",
+    "fix": "同じディレクトリの一時ファイルへ書き、完了後に公開先へ置き換える。失敗時は一時ファイルを片付けて例外を伝える。",
+    "cases": [
+      "preserve-previous-output"
+    ]
+  }
+]
