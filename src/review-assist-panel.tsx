@@ -151,22 +151,21 @@ export function ReviewAssessment({ exercise, language, draft, ai }: ReviewInput 
 
 function AssessmentFinding({ finding, match }: { finding: Finding; match: Match }) {
   const reference = { cause: finding.requirement, impact: finding.impact, fix: finding.fix };
+  const criteria = Object.keys(reference) as (keyof typeof reference)[];
   return (
     <li>
       <h3>{finding.title} <small>・ {coverageLabels[match.coverage]}</small></h3>
       {match.evidence && <p className="assessment-evidence">レビュー内の根拠「{match.evidence}」</p>}
-      {match.missing.length > 0
-        ? <>
-            <p>書き足す候補</p>
-            <dl>
-              {match.missing.map((criterion) => (
-                <div className="assessment-criterion" key={criterion}>
-                  <dt>{criterionLabels[criterion]}</dt><dd>{reference[criterion]}</dd>
-                </div>
-              ))}
-            </dl>
-          </>
-        : <p>要件と原因、影響、修正方針が書けています。</p>}
+      {match.missing.length > 0 && (
+        <p className="muted">AIが示した補足候補 · {match.missing.map((criterion) => criterionLabels[criterion]).join('、')}</p>
+      )}
+      <dl aria-label="模範指摘の観点">
+        {criteria.map((criterion) => (
+          <div className="assessment-criterion" key={criterion}>
+            <dt>{criterionLabels[criterion]}</dt><dd>{reference[criterion]}</dd>
+          </div>
+        ))}
+      </dl>
     </li>
   );
 }
