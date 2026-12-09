@@ -1,8 +1,9 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { commentKey, matchesComment, type Draft, type LineComment } from './draft.ts';
+import { commentKey, matchesComment, startLine, type CommentRange, type Draft, type LineComment } from './draft.ts';
 
-export function anchorLabel({ file, side, line }: Omit<LineComment, 'text'>) {
-  return file + ' ・ ' + (side === 'before' ? '変更前' : '変更後') + ' ' + line + ' 行';
+export function anchorLabel(range: CommentRange) {
+  const lines = range.startLine ? range.startLine + '〜' + range.line : String(range.line);
+  return range.file + ' ・ ' + (range.side === 'before' ? '変更前' : '変更後') + ' ' + lines + ' 行';
 }
 
 export interface CommentEditorState {
@@ -53,7 +54,7 @@ export function ReviewDraft({ draft, error, onSummary, onEdit, onDelete, editing
   onEdit: (comment: LineComment) => void;
   onDelete: (comment: LineComment) => void;
 }) {
-  const comments = [...draft.comments].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.side.localeCompare(b.side));
+  const comments = [...draft.comments].sort((a, b) => a.file.localeCompare(b.file) || startLine(a) - startLine(b) || a.line - b.line || a.side.localeCompare(b.side));
   return (
     <section className="review-draft" aria-labelledby="draft-heading">
       <div className="section-heading">

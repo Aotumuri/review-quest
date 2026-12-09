@@ -77,10 +77,10 @@ export function parseHint(response: string, sources: SourceFiles): Hint {
 export function reviewText(draft: Draft) {
   return {
     summary: draft.summary.trim(),
-    comments: draft.comments.filter(({ text }) => text.trim()).map(({ file, side, line, text }) => ({
+    comments: draft.comments.filter(({ text }) => text.trim()).map(({ file, side, startLine, line, text }) => ({
       file,
       version: side === 'before' ? '変更前' : '提出版',
-      line,
+      line: startLine ? startLine + '〜' + line : String(line),
       text: text.trim(),
     })),
   };

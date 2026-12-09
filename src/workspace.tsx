@@ -49,7 +49,9 @@ export function Workspace({ exercise, language, theme, onTheme }: {
   function saveEditor(text = editor?.value.text ?? '') {
     if (!editor) return;
     const withoutOriginal = editor.original ? updateComment(saved.draft, { ...editor.original, text: '' }) : saved.draft;
-    save(updateComment(withoutOriginal, { ...editor.value, text }));
+    // A new comment on exactly the same lines as another one is added to it instead of replacing it.
+    const other = text.trim() && withoutOriginal.comments.find((comment) => matchesComment(comment, editor.value));
+    save(updateComment(withoutOriginal, { ...editor.value, text: other ? other.text + '\n\n' + text : text }));
     setEditor(undefined);
   }
 
@@ -86,7 +88,7 @@ export function Workspace({ exercise, language, theme, onTheme }: {
         </div>
       </div>
       <ReviewSteps steps={[
-        { label: '気になる行にコメント', detail: '行番号の左の「＋」を押して指摘を書く', done: saved.draft.comments.length > 0 },
+        { label: '気になる行にコメント', detail: '行番号の左の「＋」を押して指摘を書く（ドラッグや Shift+クリックで複数行）', done: saved.draft.comments.length > 0 },
         { label: '総評を書く', detail: '全体の意見をまとめる', done: saved.draft.summary.trim() !== '' },
         { label: '答え合わせ', detail: 'ページ下部で模範レビューと比べる', done: reviewed },
       ]} />
@@ -110,11 +112,12 @@ export function Workspace({ exercise, language, theme, onTheme }: {
       {sources
         ? <CodePanel files={sources.submitted} before={sources.before} comments={saved.draft.comments} theme={theme}
             label="レビュー対象のコード" editing={editor?.place === 'code' ? editor.value : undefined} editor={editorView}
-            onEdit={(anchor) => {
-              const existing = saved.draft.comments.find((comment) => matchesComment(comment, anchor));
-              if (existing) openComment(existing, 'code');
-              else setEditor({ value: { ...anchor, text: '' }, place: 'code' });
-            }} />
+            onOpen={(comment) => openComment(comment, 'code')}
+            onSelect={(range, extend) => setEditor((previous) => {
+              // Resizing keeps the comment being edited; picking new lines keeps only text typed for a new comment.
+              const keep = previous?.place === 'code' && (extend || !previous.original) ? previous : undefined;
+              return { original: extend ? keep?.original : undefined, value: { ...range, text: keep?.value.text ?? '' }, place: 'code' };
+            })} />
         : <p role="status">{sourceError ? 'コードを読み込めませんでした。ページを再読み込みしてください。' : 'コードを読み込み中…'}</p>}
       <ReviewDraft draft={saved.draft} error={saved.error} onSummary={(summary) => save({ ...saved.draft, summary })}
         editing={editor?.place === 'list' ? editor.original : undefined} editor={editorView}
