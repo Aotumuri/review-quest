@@ -1,0 +1,15 @@
+[
+  {
+    "title": "空き確認と登録を、保管層の一つの操作にする",
+    "priority": "高",
+    "location": {
+      "python": "booking_service.py#store.overlaps"
+    },
+    "requirement": "同時に確定しても、同じ部屋と重なる時間帯に登録される予約は一つ。",
+    "impact": "二つの処理が両方とも空きありと判断した後に、それぞれ登録できる。",
+    "fix": "保管層で同じロックを保持したまま重複判定と登録を行う操作を用意し、サービスから一度だけ呼ぶ。",
+    "cases": [
+      "simultaneous-conflict"
+    ]
+  }
+]
