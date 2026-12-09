@@ -1,0 +1,28 @@
+[
+  {
+    "title": "今回分だけを丸めると累積返金が不足する",
+    "priority": "高",
+    "location": {
+      "python": "allocation.py#paid_cents *"
+    },
+    "requirement": "返金額は累積の按分額同士の差。",
+    "impact": "1,000セントで3個購入し、1個ずつ返品すると、3回目までの返金が999セントで終わる。",
+    "fix": "購買総額と返品済み個数を使って処理前後の累積額を求め、その差を計算する。",
+    "cases": [
+      "allocated-remainder"
+    ]
+  },
+  {
+    "title": "返品済みの個数を上限から差し引く",
+    "priority": "高",
+    "location": {
+      "python": "refunds.py#units > order.units"
+    },
+    "requirement": "許容上限は購入個数から返品済み個数を差し引いた残数。",
+    "impact": "2個返品済みの3個口で、さらに2個分の返金を記録できてしまう。",
+    "fix": "残数を算出してから検証し、範囲外なら履歴を書かない。",
+    "cases": [
+      "remaining-units"
+    ]
+  }
+]
