@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { difficulties, exerciseHref, exercises, formats, languages } from './exercises.ts';
-import { progressLabels, storedStatus, type ProgressStatus } from './progress.ts';
+import { nextExercise, progressLabels, storedStatus, type ProgressStatus } from './progress.ts';
+
+const welcomeKey = 'review-quest:v1:welcome-dismissed';
 
 export function Catalog() {
   const [difficulty, setDifficulty] = useState('');
@@ -8,6 +10,22 @@ export function Catalog() {
   const [format, setFormat] = useState('');
   const [status, setStatus] = useState('');
   const [statuses] = useState(() => new Map(exercises.map((item) => [item.id, storedStatus(item)])));
+  const [welcome, setWelcome] = useState(() => {
+    try {
+      return localStorage.getItem(welcomeKey) === null;
+    } catch {
+      return true;
+    }
+  });
+  const next = nextExercise(exercises, statuses);
+  function dismissWelcome() {
+    setWelcome(false);
+    try {
+      localStorage.setItem(welcomeKey, '1');
+    } catch {
+      return;
+    }
+  }
   const options = [
     { label: '難易度', value: difficulty, update: setDifficulty, values: difficulties },
     { label: '言語', value: language, update: setLanguage, values: languages },
@@ -24,7 +42,8 @@ export function Catalog() {
   return (
     <>
       <h1>問題一覧</h1>
-      <ProgressSummary statuses={statuses} />
+      {welcome && <Welcome first={next} onDismiss={dismissWelcome} />}
+      <ProgressSummary statuses={statuses} next={next} showNext={!welcome} />
       <div className="filter-bar">
         {options.map((option) => (
           <label key={option.label}>{option.label}
@@ -74,7 +93,29 @@ export function StatusBadge({ status }: { status: ProgressStatus }) {
   return <span className={'status-badge status-' + status}>{progressLabels[status]}</span>;
 }
 
-function ProgressSummary({ statuses }: { statuses: Map<string, ProgressStatus> }) {
+function Welcome({ first, onDismiss }: { first?: (typeof exercises)[number]; onDismiss: () => void }) {
+  return (
+    <section className="welcome" aria-labelledby="welcome-heading">
+      <h2 id="welcome-heading">Review Quest へようこそ</h2>
+      <p>実務に近いTypeScript・Pythonのコードを読んで、コードレビューを練習するサイトです。登録は不要で、書いたレビューと進み具合はこのブラウザーに保存されます。</p>
+      <ol className="welcome-steps">
+        <li><strong>コードを読んで指摘する</strong><span>課題文を読み、気になる行の行番号を押して行コメントを書きます。</span></li>
+        <li><strong>総評をまとめる</strong><span>変更全体についての意見や、いちばん大事な指摘を総評に書きます。</span></li>
+        <li><strong>答え合わせをする</strong><span>模範レビュー・修正版・検証テストと見比べて、見落としを確認します。</span></li>
+      </ol>
+      <div className="button-row">
+        {first && <a className="button primary" href={exerciseHref(first.id, first.languages[0])}>「{first.title}」から始める</a>}
+        <button type="button" onClick={onDismiss}>閉じて一覧を見る</button>
+      </div>
+    </section>
+  );
+}
+
+function ProgressSummary({ statuses, next, showNext }: {
+  statuses: Map<string, ProgressStatus>;
+  next?: (typeof exercises)[number];
+  showNext: boolean;
+}) {
   const reviewed = exercises.filter((item) => statuses.get(item.id) === 'reviewed').length;
   const drafting = exercises.filter((item) => statuses.get(item.id) === 'drafting').length;
   const groups = Object.entries(difficulties).map(([key, label]) => {
@@ -92,6 +133,11 @@ function ProgressSummary({ statuses }: { statuses: Map<string, ProgressStatus> }
         <p><strong>{reviewed}</strong> / {exercises.length} 問 答え合わせ済み
           {drafting > 0 && <span className="muted">（下書き中 {drafting} 問）</span>}</p>
         <progress max={exercises.length} value={reviewed} aria-label="答え合わせ済みの割合" />
+        {showNext && next && (
+          <p className="next-exercise">{statuses.get(next.id) === 'drafting' ? '続きから' : '次のおすすめ'}：
+            <a href={exerciseHref(next.id, next.languages[0])}>{next.title}</a></p>
+        )}
+        {showNext && !next && <p className="next-exercise">すべての問題を答え合わせしました。</p>}
       </div>
       <dl className="progress-groups">
         {[...groups, ...formatGroups].map((group) => (

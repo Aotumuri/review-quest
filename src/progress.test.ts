@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Language } from './exercises.ts';
-import { draftKey, exerciseStatus, markReviewed, readProgress } from './progress.ts';
+import { draftKey, exerciseStatus, markReviewed, nextExercise, readProgress } from './progress.ts';
 
 const exercise: { id: string; languages: Language[] } = { id: '01-shipping-quote', languages: ['typescript', 'python'] };
 
@@ -24,4 +24,12 @@ test('keeps the first review time and ignores corrupted progress', () => {
   assert.deepEqual(readProgress(() => '{'), {});
   assert.deepEqual(readProgress(() => JSON.stringify({ a: { reviewedAt: 1 }, b: null })), {});
   assert.deepEqual(readProgress(() => { throw new Error('denied'); }), {});
+});
+
+test('recommends unfinished drafts first, then the next unreviewed exercise', () => {
+  const items = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  assert.equal(nextExercise(items, new Map()), items[0]);
+  assert.equal(nextExercise(items, new Map([['a', 'reviewed']])), items[1]);
+  assert.equal(nextExercise(items, new Map([['a', 'reviewed'], ['c', 'drafting']])), items[2]);
+  assert.equal(nextExercise(items, new Map(items.map((item) => [item.id, 'reviewed']))), undefined);
 });

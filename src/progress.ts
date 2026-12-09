@@ -73,3 +73,8 @@ export function storedStatus(exercise: { id: string; languages: Language[] }): P
     }
   });
 }
+
+export function nextExercise<T extends { id: string }>(items: T[], statuses: Map<string, ProgressStatus>): T | undefined {
+  return items.find((item) => statuses.get(item.id) === 'drafting')
+    ?? items.find((item) => statuses.get(item.id) !== 'reviewed');
+}
