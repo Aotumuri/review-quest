@@ -1,0 +1,16 @@
+[
+  {
+    "title": "部分更新の基準には現在の通知設定を使う",
+    "priority": "高",
+    "location": {
+      "typescript": "settings-patch.ts#defaultNotifications()"
+    },
+    "requirement": "部分更新では送信されていない項目の保存値を保持する。",
+    "impact": "一つの通知設定を変えるたびに、省略された通知設定が新規利用者向けの既定値に戻る。",
+    "fix": "現在の通知設定を複製し、送信されたフィールドだけを上書きする。",
+    "cases": [
+      "change-only-push",
+      "change-only-digest"
+    ]
+  }
+]
