@@ -1,0 +1,17 @@
+[
+  {
+    "title": "明細ごとの丸めを注文全体の丸めに変更する",
+    "priority": "中",
+    "location": {
+      "typescript": "loyalty.ts#lines.reduce",
+      "python": "loyalty.py#return sum"
+    },
+    "requirement": "合計金額を計算してから商を一度だけ丸め、半分は切り上げる。",
+    "impact": "40セントの商品が2行あり100セントで1ポイントなら、付与すべき1ポイントが0になる。",
+    "fix": "合計を先に求め、整数の商と余りで丸める。Pythonでは組み込みの round による偶数丸めも避ける。",
+    "cases": [
+      "round-after-sum",
+      "round-half-up"
+    ]
+  }
+]
