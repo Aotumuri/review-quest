@@ -1,0 +1,25 @@
+{
+  "id": "11-support-log",
+  "title": "サポート用ログのマスキング",
+  "summary": "問い合わせ対応用の構造化ログに残す項目をレビューする。",
+  "difficulty": "intermediate",
+  "format": "spec",
+  "languages": [
+    "python"
+  ],
+  "sections": [
+    {
+      "title": "背景",
+      "paragraphs": [
+        "運用チームはイベントの時刻・種類と処理結果を参照します。構造化イベントの context には複数の機能が独自項目を追加します。教材のログは架空のデータです。"
+      ]
+    },
+    {
+      "title": "要件",
+      "paragraphs": [
+        "サポート用出力の context に含めてよい項目は、処理名 operation と結果 result のみです。どちらも文字列として記録された場合に出力します。",
+        "発生時刻 time とイベント種別 kind は監査用の値として保持します。出力だけを変換し、元のイベントは維持します。"
+      ]
+    }
+  ]
+}

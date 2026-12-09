@@ -1,0 +1,16 @@
+[
+  {
+    "title": "運用ログの項目を許可リストで選ぶ",
+    "priority": "高",
+    "location": {
+      "python": "log_policy.py#def public_context"
+    },
+    "requirement": "context は許可された2項目の文字列だけを保持する。",
+    "impact": "出力契約にない付加情報や入れ子のオブジェクトがそのままサポート用ログに混ざる。",
+    "fix": "operation と result を明示的に抽出し、値の型を確認したうえで新しい辞書を返す。",
+    "cases": [
+      "extra-context",
+      "structured-result"
+    ]
+  }
+]
