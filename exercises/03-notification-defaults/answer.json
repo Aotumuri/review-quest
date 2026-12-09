@@ -1,0 +1,16 @@
+[
+  {
+    "title": "明示的なオフは未設定と区別する",
+    "priority": "高",
+    "location": {
+      "typescript": "preferences.ts#preference ||",
+      "python": "preferences.py#preference or"
+    },
+    "requirement": "利用者がオフを保存していれば、その値を維持する。",
+    "impact": "チームプランでオフにした利用者へ週次メールが再開される。",
+    "fix": "未設定を表す値だけを条件にして既定値を適用する。",
+    "cases": [
+      "explicit-off"
+    ]
+  }
+]
