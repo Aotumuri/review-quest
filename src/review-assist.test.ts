@@ -1,8 +1,9 @@
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import type { Draft } from './draft.ts';
 import type { Exercise, Finding } from './exercises.ts';
-import { assessmentRequest, coverageSummary, hintRequest, parseHint, parseMatch } from './review-assist.ts';
+import { acceptedLineMatch, assessmentRequest, coverageSummary, hintRequest, parseHint, parseMatch } from './review-assist.ts';
 
 const exercise: Exercise = {
   id: 'demo', title: '注文処理', summary: '注文を確認する', difficulty: 'beginner', format: 'pr',
@@ -49,4 +50,44 @@ test('scores aligned findings, preserves before-line context, and checks support
   assert.throws(() => parseMatch(JSON.stringify({ ...matched, evidenceId: 'R9' }), 1, draft));
   assert.throws(() => parseMatch(JSON.stringify({ ...matched, impact: 'yes' }), 1, draft));
   assert.deepEqual(coverageSummary(['found', 'partial']), { found: 1, partial: 1, missed: 0, percent: 75 });
+});
+
+test('identifies the reported missing remote surcharge while requiring an actual finding', () => {
+  const exerciseRoot = new URL('../exercises/01-shipping-quote/', import.meta.url);
+  const [threshold, remote]: Finding[] = JSON.parse(readFileSync(new URL('answer.json', exerciseRoot), 'utf8'));
+  const code = readFileSync(new URL('typescript/submitted/quote.ts', exerciseRoot), 'utf8');
+  const submitted = new Map([['quote.ts', code]]);
+  const comment = {
+    file: 'quote.ts',
+    side: 'submitted',
+    line: 6,
+    text: '送料が0の時に遠方でも追加料金が0になってしまっている。',
+  } as const;
+  const review = { summary: '', comments: [comment] };
+
+  const remoteMatch = acceptedLineMatch(remote, 2, 'typescript', review, submitted);
+  assert.ok(remoteMatch);
+  assert.equal(remoteMatch.evidence, comment.text);
+  const thresholdMatch = parseMatch('{"evidenceId":"none","cause":false,"impact":false,"fix":false}', 1, review);
+  assert.deepEqual(coverageSummary([thresholdMatch.coverage, remoteMatch.coverage]),
+    { found: 1, partial: 0, missed: 1, percent: 50 });
+  assert.equal(acceptedLineMatch(threshold, 1, 'typescript', review, submitted), undefined);
+  assert.match(assessmentRequest(remote, 'typescript', review, submitted).prompt, /"line":6,"code":"const surcharge/);
+
+  const unconfirmed = [
+    { ...comment, line: 5 },
+    { ...comment, side: 'before' as const },
+    { ...comment, text: '地域加算は仕様どおりです。' },
+    { ...comment, text: '送料が0の時に遠方でも追加料金が0になるわけではない。' },
+  ];
+  for (const candidate of unconfirmed) {
+    assert.equal(acceptedLineMatch(remote, 2, 'typescript', { summary: '', comments: [candidate] }, submitted), undefined);
+  }
+
+  const python = readFileSync(new URL('python/submitted/quote.py', exerciseRoot), 'utf8');
+  const pythonLine = python.split('\n').findIndex((line) => line.includes('surcharge =')) + 1;
+  assert.equal(acceptedLineMatch(remote, 2, 'python', {
+    summary: '',
+    comments: [{ file: 'quote.py', side: 'submitted', line: pythonLine, text: '基本送料が無料の場合、遠隔地の加算送料が０円になる。' }],
+  }, new Map([['quote.py', python]]))?.coverage, 'found');
 });

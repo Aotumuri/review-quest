@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { codeThemes, type CodeTheme } from './code-theme.ts';
-import { sourceLines } from './code-lines.ts';
+import { locateFinding } from './finding-location.ts';
 import { CodePanel } from './code-panel.tsx';
 import { matchesComment, readDraft, updateComment, type Draft, type LineComment } from './draft.ts';
 import {
@@ -102,7 +102,7 @@ export function Workspace({ exercise, language, theme, onTheme }: {
         save(updateComment(saved.draft, comment));
         setEditor(undefined);
       }} />}
-      <ReviewAssessment exercise={exercise} language={language} draft={saved.draft} ai={ai} />
+      <ReviewAssessment exercise={exercise} language={language} draft={saved.draft} ai={ai} submitted={sources?.submitted} />
       <div className="answer-toggle">
         <button type="button" className="primary" aria-expanded={answerOpen} aria-controls="answer"
           onClick={() => setAnswerOpen(!answerOpen)}>{answerOpen ? '答え合わせを閉じる' : '答え合わせ'}</button>
@@ -135,9 +135,8 @@ function ReviewSteps({ steps }: { steps: { label: string; detail: string; done: 
 }
 
 function findingLocation(location: string, submitted: SourceFiles) {
-  const [file, symbol] = location.split('#');
-  const index = sourceLines(submitted.get(file) ?? '').findIndex((line) => line.includes(symbol));
-  return index >= 0 ? file + ' ・ ' + (index + 1) + ' 行' : file;
+  const { file, line } = locateFinding(location, submitted);
+  return line === undefined ? file : file + ' ・ ' + line + ' 行';
 }
 
 function Answer({ exercise, language, submitted, theme, onLoaded }: {
